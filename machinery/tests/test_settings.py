@@ -140,3 +140,14 @@ def test_music_dir_and_links_path(app_dirs, tmp_path):
     assert links_path(DEFAULT_SETTINGS) == app_dirs / "links.txt"
     other = tmp_path / "other.txt"
     assert links_path(with_(links_file=str(other))) == other
+
+
+@pytest.mark.parametrize("value, ok", [("", True), ("820x700+100+50", True), ("820x700+-1500+-8", True),
+                                       ("820x700", False), ("big", False), (12, False)])
+def test_window_geometry_rule(value, ok):
+    from machinery.settings import RULES, SettingsError
+    if ok:
+        assert RULES["window_geometry"](value) == value
+    else:
+        with pytest.raises(SettingsError):
+            RULES["window_geometry"](value)

@@ -12,9 +12,10 @@ from ..requirements import PIP_COMMAND, PROGRAMS, PYTHON_PACKAGES
 
 HELP_EN = """HOW TO USE
 
-1. Put your links in links.txt (next to "songs download.pyw"), one per line.
-   Song links and playlist links can be mixed. Lines starting with # are
-   ignored. "Choose…" uses another .txt file; "Default" goes back to links.txt.
+1. Put your links in links.txt (next to "songs download.pyw"), one per line:
+   "Edit links" opens it in Notepad. Song links and playlist links can be
+   mixed. Lines starting with # are ignored. "Choose…" uses another .txt
+   file; "Default" goes back to links.txt.
 
    No link? Write the song's name on a line that starts with a question mark:
        ? Artist - Song
@@ -34,14 +35,18 @@ HELP_EN = """HOW TO USE
      Add lyrics      add lyrics to songs that don't have them yet
 
 3. Or type into the box at the top: a link, or "? Artist - Song", then
-   Download (or Enter). Tick the box below it to give that song the whole
-   treatment.
+   Download (or Enter). Right-click the box to paste. Tick the box below it
+   to give that song the whole treatment.
 
 4. Your songs end up in the music folder (button "Open music folder").
    A playlist link creates a subfolder named after the playlist.
 
 5. "↻ Retry failed links" downloads again only the links that failed last
    time. "Check library…" lists what still needs doing (see below).
+
+6. While a long task runs you can use other windows: when it ends, the
+   app's taskbar button flashes and Windows plays its sound. The window
+   opens next time where you left it, with the same size.
 
 LANGUAGE
    The "Español" button next to "⚙ Options" switches the whole app to
@@ -79,7 +84,8 @@ CANCEL
 
 LOG
    The log shows what happens under the hood: yt-dlp's own messages (grey),
-   saved songs (green), warnings (orange) and errors (red). Every run is also
+   saved songs (green), warnings (orange) and errors (red). Right-click it to
+   copy lines (e.g. an error message, to ask for help). Every run is also
    saved in machinery\\data\\logs; logs older than {days} days are deleted
    automatically. If the status line says "Complete: …", read the orange/red lines.
 
@@ -103,6 +109,8 @@ REQUIREMENTS
    Deno must be version 2.3.0 or newer (check with: deno --version).
 
 COMMON PROBLEMS
+   • An orange line at the top says yt-dlp is old: press "Update now", then
+     close and reopen the app. Old versions cause most download failures.
    • "Signature solving failed" / "n challenge solving failed", or many
      downloads failing at once: YouTube changed something. Press
      Options → Update yt-dlp, then reopen the app. These warnings can mean
@@ -123,9 +131,10 @@ scratch, is README.md next to "songs download.pyw" (button "Open README").
 HELP_ES = """CÓMO SE USA
 
 1. Pon tus enlaces en links.txt (junto a "songs download.pyw"), uno por
-   línea. Puedes mezclar enlaces de canciones y de listas de reproducción.
-   Las líneas que empiezan con # se ignoran. "Elegir…" usa otro archivo
-   .txt; "Predeterminado" vuelve a links.txt.
+   línea: "Editar enlaces" lo abre en el Bloc de notas. Puedes mezclar
+   enlaces de canciones y de listas de reproducción. Las líneas que empiezan
+   con # se ignoran. "Elegir…" usa otro archivo .txt; "Predeterminado"
+   vuelve a links.txt.
 
    ¿No tienes el enlace? Escribe el nombre de la canción en una línea que
    empiece con signo de interrogación:
@@ -147,8 +156,8 @@ HELP_ES = """CÓMO SE USA
      Agregar letras      agrega la letra a las canciones que aún no la tienen
 
 3. O escribe en el cuadro de arriba: un enlace, o "? Artista - Canción", y
-   presiona Descargar (o Enter). Marca la casilla de abajo para darle a esa
-   canción el tratamiento completo.
+   presiona Descargar (o Enter). Haz clic derecho en el cuadro para pegar.
+   Marca la casilla de abajo para darle a esa canción el tratamiento completo.
 
 4. Tus canciones quedan en la carpeta de música (botón "Abrir carpeta de
    música"). Un enlace de lista de reproducción crea una subcarpeta con el
@@ -156,6 +165,11 @@ HELP_ES = """CÓMO SE USA
 
 5. "↻ Reintentar enlaces fallidos" vuelve a descargar solo los enlaces que
    fallaron la última vez. "Revisar biblioteca…" muestra lo que falta (abajo).
+
+6. Mientras una tarea larga trabaja puedes usar otras ventanas: cuando
+   termina, el botón de la app en la barra de tareas parpadea y Windows
+   reproduce su sonido. La ventana se abre la próxima vez donde la dejaste,
+   con el mismo tamaño.
 
 IDIOMA
    El botón "English", junto a "⚙ Opciones", cambia toda la app a inglés, y
@@ -198,7 +212,8 @@ CANCELAR
 REGISTRO
    El registro muestra lo que pasa por dentro: los mensajes de yt-dlp (en
    gris, y en inglés porque vienen del propio yt-dlp), las canciones guardadas
-   (verde), las advertencias (naranja) y los errores (rojo). Cada ejecución se
+   (verde), las advertencias (naranja) y los errores (rojo). Haz clic derecho
+   en él para copiar líneas (por ejemplo, un mensaje de error para pedir ayuda). Cada ejecución se
    guarda también en machinery\\data\\logs; los registros de más de {days}
    días se borran solos. Si la línea de estado dice "Completado: …", lee las
    líneas naranjas y rojas.
@@ -223,6 +238,9 @@ REQUISITOS
    Deno debe ser la versión 2.3.0 o una más nueva (revísalo con: deno --version).
 
 PROBLEMAS FRECUENTES
+   • Una línea naranja arriba dice que yt-dlp es viejo: presiona "Actualizar
+     ahora" y después cierra y vuelve a abrir la app. Las versiones viejas
+     causan la mayoría de las descargas fallidas.
    • "Signature solving failed" / "n challenge solving failed", o muchas
      descargas fallando a la vez: YouTube cambió algo. Presiona
      Opciones → Actualizar yt-dlp y vuelve a abrir la app. Estas advertencias

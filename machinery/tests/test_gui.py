@@ -275,3 +275,170 @@ def test_do_everything_runs_every_step_in_order(root, app_dirs, monkeypatch, eve
     app.btn_all.invoke()
     pump(root, lambda: not app.runner.busy)
     assert done == steps
+
+
+# --- interface and comfort ----------------------------------------------------------------------
+def test_no_banner_when_yt_dlp_is_recent(root, monkeypatch):
+    from datetime import date
+    monkeypatch.setattr("machinery.gui.app.installed_ytdlp_version", lambda: date.today().strftime("%Y.%m.%d"))
+    app = make_app(root)
+    root.update()
+    assert not app.banner.winfo_ismapped()
+
+
+def test_old_yt_dlp_shows_a_banner_and_updating_says_to_restart(root, monkeypatch):
+    from machinery import core
+    monkeypatch.setattr("machinery.gui.app.installed_ytdlp_version", lambda: "2020.01.01")
+    monkeypatch.setattr(core, "update_ytdlp", lambda rep: True)
+    app = make_app(root)
+    root.update()
+    assert app.banner.winfo_ismapped() and "days old" in app.banner_lbl.cget("text")
+    app.lang_btn.invoke()                                   # follows the language too
+    assert "días" in app.banner_lbl.cget("text")
+    app.lang_btn.invoke()
+    app.banner_btn.invoke()
+    pump(root, lambda: not app.runner.busy)
+    root.update()
+    assert "Close and reopen" in app.banner_lbl.cget("text") and not app.banner_btn.winfo_ismapped()
+
+
+def test_a_failed_update_keeps_the_banner_and_says_so(root, monkeypatch):
+    from machinery import core
+    monkeypatch.setattr("machinery.gui.app.installed_ytdlp_version", lambda: "2020.01.01")
+    monkeypatch.setattr(core, "update_ytdlp", lambda rep: False)
+    app = make_app(root)
+    app.banner_btn.invoke()
+    pump(root, lambda: not app.runner.busy)
+    assert "days old" in app.banner_lbl.cget("text") and "1 error" in app.status_var.get()
+
+
+def test_edit_links_opens_the_file_and_creates_it_first(root, app_dirs, monkeypatch):
+    opened = []
+    monkeypatch.setattr("machinery.gui.app.open_in_notepad", opened.append)
+    custom = app_dirs / "lists" / "my links.txt"
+    save_settings(dict(DEFAULT_SETTINGS, links_file=str(custom)))
+    app = make_app(root)
+    app.edit_links()
+    assert opened == [custom] and custom.read_text(encoding="utf-8").startswith("#")
+
+
+def menu_entries(widget):
+    from machinery.gui.helpers import build_context_menu
+    menu = build_context_menu(widget)
+    return menu, {menu.entrycget(i, "label"): i for i in range(menu.index("end") + 1)}
+
+
+def test_right_click_paste_in_the_link_box(root):
+    app = make_app(root)
+    root.clipboard_clear()
+    root.clipboard_append("https://youtu.be/abc\n")
+    menu, items = menu_entries(app.url_entry)
+    assert menu.entrycget(items["Copy"], "state") == "disabled"   # nothing selected (only the hint)
+    assert menu.entrycget(items["Select all"], "state") == "disabled"
+    menu.invoke(items["Paste"])
+    assert app.url_entry.value() == "https://youtu.be/abc" and not app.url_entry.showing_hint
+    menu, items = menu_entries(app.url_entry)
+    menu.invoke(items["Select all"])
+    assert app.url_entry.selection_present()
+
+
+def test_right_click_menu_follows_the_language(root):
+    app = make_app(root)
+    app.lang_btn.invoke()
+    assert "Pegar" in menu_entries(app.url_entry)[1]
+
+
+def test_right_click_copy_from_the_log(root):
+    app = make_app(root)
+    app.log("ERROR something specific", "error")
+    menu, items = menu_entries(app.log_text)
+    assert menu.entrycget(items["Copy"], "state") == "disabled"
+    menu.invoke(items["Select all"])
+    menu, items = menu_entries(app.log_text)
+    menu.invoke(items["Copy"])
+    assert "ERROR something specific" in root.clipboard_get()
+
+
+@pytest.fixture
+def attention(monkeypatch):
+    """Records notify.get_attention calls; the task counts as long."""
+    from machinery.gui import notify
+    calls = []
+    monkeypatch.setattr(notify, "LONG_TASK", -1)
+    monkeypatch.setattr(notify, "get_attention", lambda root, ok: calls.append(ok))
+    return calls
+
+
+@pytest.mark.parametrize("in_front, expected", [(False, [True]), (True, [])])
+def test_a_long_task_gets_your_attention_only_from_behind(root, music, attention, monkeypatch, in_front, expected):
+    from machinery.gui import notify
+    monkeypatch.setattr(notify, "is_in_front", lambda root: in_front)
+    app = make_app(root)
+    app.trim()
+    pump(root, lambda: not app.runner.busy)
+    assert attention == expected
+
+
+def test_short_or_cancelled_tasks_do_not(root, music, attention, monkeypatch):
+    from machinery.gui import notify
+    monkeypatch.setattr(notify, "is_in_front", lambda root: False)
+    app = make_app(root)
+    monkeypatch.setattr(notify, "LONG_TASK", 3600)
+    app.trim()
+    pump(root, lambda: not app.runner.busy)
+    monkeypatch.setattr(notify, "LONG_TASK", -1)
+    app.trim()
+    app.cancel()
+    pump(root, lambda: not app.runner.busy)
+    assert attention == []
+
+
+def place_of(window):
+    window.update()
+    return tuple(int(v) for v in window.geometry().replace("x", "+").split("+"))
+
+
+def test_the_window_opens_where_it_was(root):
+    app = make_app(root)
+    root.geometry("700x650+40+30")
+    before = place_of(root)
+    app._close()
+    assert load_settings()["window_geometry"]
+    again = tk.Tk()
+    try:
+        make_app(again)
+        assert place_of(again) == pytest.approx(before, abs=10)
+    finally:
+        again.destroy()
+
+
+def test_a_place_that_is_off_screen_now_is_ignored(root):
+    save_settings(dict(DEFAULT_SETTINGS, window_geometry="700x650+50000+30"))
+    make_app(root)
+    assert place_of(root)[2] < root.winfo_screenwidth()
+
+
+@pytest.mark.parametrize("days, shown", [(40, False), (41, True)])
+def test_the_banner_starts_after_40_days(root, monkeypatch, days, shown):
+    from datetime import date, timedelta
+    version = (date.today() - timedelta(days=days)).strftime("%Y.%m.%d")
+    monkeypatch.setattr("machinery.gui.app.installed_ytdlp_version", lambda: version)
+    app = make_app(root)
+    root.update()
+    assert bool(app.banner.winfo_ismapped()) == shown
+
+
+def test_is_in_front_works_on_this_system(root):
+    """Calls the real check (on Windows: GetForegroundWindow), without flashing anything."""
+    from machinery.gui import notify
+    root.update()
+    assert notify.is_in_front(root) in (True, False)
+
+
+def test_a_maximized_window_can_be_restored_and_remembered(root):
+    from machinery.gui import placement
+    settings = dict(DEFAULT_SETTINGS, window_geometry="700x650+40+30", window_maximized=True)
+    placement.restore(root, settings)
+    root.update()
+    saved = placement.current(root, settings)
+    assert set(saved) == {"window_geometry", "window_maximized"}

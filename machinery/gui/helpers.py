@@ -7,6 +7,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import ttk
 
+from ..i18n import T
 from ..processes import start_quiet
 
 
@@ -21,6 +22,11 @@ def open_folder(path: Path) -> None:
         os.startfile(path)
     else:
         start_quiet(["xdg-open", str(path)])
+
+
+def open_in_notepad(path: Path) -> None:
+    """Open a text file in Notepad (on Linux: the usual text editor)."""
+    start_quiet(["notepad.exe" if os.name == "nt" else "xdg-open", str(path)])
 
 
 def open_document(path: Path) -> None:
@@ -56,6 +62,10 @@ class PlaceholderEntry(ttk.Entry):
         self.var.set(text)
         self._show_hint()
 
+    def start_typing(self) -> None:
+        """Remove the hint now (e.g. before pasting from the right-click menu)."""
+        self._hide_hint()
+
     def set_placeholder(self, hint: str) -> None:
         """A new hint (when the language changes)."""
         showing = self.showing_hint
@@ -81,3 +91,81 @@ class PlaceholderEntry(ttk.Entry):
             self.showing_hint = False
             self.var.set("")
             self.configure(foreground="")
+
+
+# ----------------------------------------------------------------------------
+# Right-click menus (Windows' text boxes have one; Tk's don't by default)
+# ----------------------------------------------------------------------------
+def add_context_menu(widget, items) -> None:
+    """Right-click on widget shows a menu. items: (label, command, enabled)
+    where label() gives the text in the current language and enabled() says
+    whether the entry can be used right now."""
+    widget.context_items = items
+    widget.bind("<Button-3>", lambda e: _popup(widget, e), add="+")
+
+
+def build_context_menu(widget) -> tk.Menu:
+    menu = tk.Menu(widget, tearoff=0)
+    for label, command, enabled in widget.context_items:
+        menu.add_command(label=label(), command=command, state="normal" if enabled() else "disabled")
+    return menu
+
+
+def _popup(widget, event) -> None:
+    menu = build_context_menu(widget)
+    try:
+        menu.tk_popup(event.x_root, event.y_root)
+    finally:
+        menu.grab_release()
+
+
+def _clipboard_text(widget) -> str:
+    try:
+        return widget.clipboard_get()
+    except tk.TclError:  # empty, or not text (a picture...)
+        return ""
+
+
+def entry_menu(entry: "PlaceholderEntry") -> list:
+    """Cut, Copy, Paste and Select all for a text box."""
+    def usable():
+        return "disabled" not in entry.state()
+
+    def selected():
+        return not entry.showing_hint and entry.selection_present()
+
+    def paste():
+        text = " ".join(_clipboard_text(entry).split())  # one line: links pasted with a line break
+        entry.start_typing()
+        if entry.selection_present():
+            entry.delete("sel.first", "sel.last")
+        entry.insert("insert", text)
+        entry.focus_set()
+
+    def select_all():
+        entry.focus_set()
+        entry.select_range(0, "end")
+        entry.icursor("end")
+
+    return [
+        (lambda: T("Cut"), lambda: entry.event_generate("<<Cut>>"), lambda: usable() and selected()),
+        (lambda: T("Copy"), lambda: entry.event_generate("<<Copy>>"), selected),
+        (lambda: T("Paste"), paste, lambda: usable() and bool(_clipboard_text(entry).strip())),
+        (lambda: T("Select all"), select_all, lambda: bool(entry.value())),
+    ]
+
+
+def text_menu(text: tk.Text) -> list:
+    """Copy and Select all for a read-only text area (the log)."""
+    def copy():
+        text.clipboard_clear()
+        text.clipboard_append(text.get("sel.first", "sel.last"))
+
+    def select_all():
+        text.tag_add("sel", "1.0", "end-1c")
+        text.focus_set()
+
+    return [
+        (lambda: T("Copy"), copy, lambda: bool(text.tag_ranges("sel"))),
+        (lambda: T("Select all"), select_all, lambda: bool(text.get("1.0", "end-1c").strip())),
+    ]

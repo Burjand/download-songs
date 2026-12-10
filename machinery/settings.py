@@ -16,6 +16,7 @@ or raises SettingsError with a message for the user.
 import json
 import math
 import os
+import re
 from pathlib import Path
 
 from . import paths
@@ -38,6 +39,8 @@ DEFAULT_SETTINGS = {
     "target_loudness": -14.0,            # LUFS; YouTube and Spotify play music at about -14
     "show_log": True,
     "language": "",                      # "en" or "es"; "" = follow Windows until chosen
+    "window_geometry": "",               # "820x700+100+50" (size + position); "" = let the app decide
+    "window_maximized": False,
 }
 
 NAME_FORMATS = ("{artist} - {song}", "{song}")
@@ -109,6 +112,13 @@ def _loudness(value) -> float:
     return number
 
 
+def _geometry(value) -> str:
+    if not isinstance(value, str) or (value and not re.fullmatch(r"\d+x\d+\+-?\d+\+-?\d+", value)):
+        raise SettingsError(T('"{key}" must be a window size and position like "820x700+100+50".',
+                              key="window_geometry"))
+    return value
+
+
 def _yes_no(key: str):
     def rule(value) -> bool:
         if not isinstance(value, bool):
@@ -143,6 +153,8 @@ RULES = {
     "target_loudness": _loudness,
     "show_log": _yes_no("show_log"),
     "language": _one_of("language", LANGUAGES),
+    "window_geometry": _geometry,
+    "window_maximized": _yes_no("window_maximized"),
 }
 
 

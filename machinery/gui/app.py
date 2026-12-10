@@ -2,7 +2,8 @@
 app.py - the main window.
 
     header       title, language button, ⚙ Options, ?
-    links        which links file; paste a link or "? Artist - Song"
+    banner       "yt-dlp is N days old [Update now]" (only when it is)
+    links        which links file (Edit links opens it); a link or "? Artist - Song"
     actions      Download list, Trim silence, Even volume, Add lyrics, Do everything
     tools        Retry failed links, Check library
     progress     task line, current file, Total and File bars
@@ -10,7 +11,9 @@ app.py - the main window.
     bottom       status line, Open music folder, Cancel
 
 The tasks themselves run in the background through runner.TaskRunner, which
-calls the on_* methods below with their progress.
+calls the on_* methods below with their progress. When a long one ends while
+you are in another window, notify.py gets your attention. placement.py
+remembers where the window was.
 """
 
 import time
@@ -23,6 +26,7 @@ import yt_dlp.version
 
 from .. import core
 from ..core.links import is_search, search_words
+from ..core.update import OLD_AFTER_DAYS, installed_ytdlp_version, ytdlp_age_days
 from ..i18n import N, T, language, set_language
 from ..logfiles import LOG_KEEP_DAYS, cleanup_old_logs
 from .. import paths
@@ -30,7 +34,9 @@ from ..requirements import program_problems
 from ..settings import links_path, music_dir, save_settings
 from . import APP_NAME
 from .help_window import HelpWindow
-from .helpers import PlaceholderEntry, open_folder, shorten
+from . import notify, placement
+from .helpers import (PlaceholderEntry, add_context_menu, entry_menu, open_folder, open_in_notepad,
+                      shorten, text_menu)
 from .library_window import LibraryWindow
 from .options_window import OptionsWindow
 from .runner import TaskRunner
@@ -53,6 +59,9 @@ class App:
         self._idle_task = "Ready"   # English key of the task line when idle
         self._last_result = None    # (Summary, cancelled) of the last task
         self._after_task = None     # called with the Summary when the current task ends well
+        self._started_at = 0.0      # time.monotonic() when the current task started
+        self._ytdlp_age: int | None = None   # days, when yt-dlp is old enough to warn about
+        self._ytdlp_updated = False
         self.help_win: HelpWindow | None = None
 
         root.title(T(APP_NAME))
@@ -68,6 +77,7 @@ class App:
         self.title_font.configure(size=self.title_font.cget("size") + 4, weight="bold")
 
         self._build()
+        placement.restore(root, settings)
         self._startup_checks()
         root.protocol("WM_DELETE_WINDOW", self.on_close)
 
@@ -118,14 +128,18 @@ class App:
         self._build_bottom(f)
         self._busy_widgets = [self.options_btn, self.choose_btn, self.default_btn, self.url_entry,
                               self.paste_btn, self.full_chk, self.btn_download, self.btn_trim,
-                              self.btn_volume, self.btn_lyrics, self.btn_all, self.btn_retry, self.btn_check]
+                              self.btn_volume, self.btn_lyrics, self.btn_all, self.btn_retry, self.btn_check,
+                              self.banner_btn]
         self._refresh_links_label()
         self._refresh_retry()
         self.root.minsize(620, 0)
 
     def _build_header(self, f):
-        hdr = ttk.Frame(f)
-        hdr.grid(row=0, column=0, columnspan=3, sticky="ew")
+        top = ttk.Frame(f)
+        top.grid(row=0, column=0, columnspan=3, sticky="ew")
+        hdr = ttk.Frame(top)
+        hdr.pack(fill="x")
+        self._build_banner(top)
         self.tr(ttk.Label(hdr, font=self.title_font), lambda: "♫  " + T(APP_NAME)).pack(side="left")
         ttk.Button(hdr, text="?", width=3, command=self.show_help).pack(side="right")
         self.options_btn = self.tr(ttk.Button(hdr, command=self.show_options), "⚙  Options")
@@ -135,12 +149,37 @@ class App:
                                 lambda: "Español" if language() == "en" else "English")
         self.lang_btn.pack(side="right", padx=(0, 6))
 
+    def _build_banner(self, parent):
+        """The orange "yt-dlp is old" line; shown by _check_ytdlp_age() when needed."""
+        self.banner = ttk.Frame(parent)
+        self.banner_lbl = self.tr(ttk.Label(self.banner, font=self.bold, foreground=self.palette.warn,
+                                            wraplength=470), self._banner_text)
+        self.banner_lbl.pack(side="left", fill="x", expand=True)
+        self.banner_btn = self.tr(ttk.Button(self.banner, command=self.update_ytdlp), "Update now")
+        self.banner_btn.pack(side="right")
+
+    def _banner_text(self) -> str:
+        if self._ytdlp_updated:
+            return T("yt-dlp was updated. Close and reopen the app to use the new version.")
+        if self._ytdlp_age is None:
+            return ""
+        return T("yt-dlp is {days} days old. Old versions cause most download failures.",
+                 days=self._ytdlp_age)
+
+    def _show_banner(self):
+        self.banner_lbl.configure(text=self._banner_text())
+        if self._ytdlp_updated:
+            self.banner_btn.pack_forget()
+        if not self.banner.winfo_ismapped():
+            self.banner.pack(fill="x", pady=(12, 0))
+
     def _build_links(self, f):
         self.tr(ttk.Label(f), "Links file:").grid(row=1, column=0, sticky="w", pady=(14, 4))
         self.links_var = tk.StringVar()
         ttk.Label(f, textvariable=self.links_var).grid(row=1, column=1, sticky="w", padx=8, pady=(14, 4))
         lf = ttk.Frame(f)
         lf.grid(row=1, column=2, sticky="e", pady=(14, 4))
+        self.tr(ttk.Button(lf, command=self.edit_links), "Edit links").pack(side="left", padx=(0, 6))
         self.choose_btn = self.tr(ttk.Button(lf, command=self.choose_links), "Choose…")
         self.choose_btn.pack(side="left")
         self.default_btn = self.tr(ttk.Button(lf, command=self.default_links), "Default")
@@ -152,6 +191,7 @@ class App:
                                           T("a YouTube link, or  ? Artist - Song"))
         self.url_entry.grid(row=2, column=1, sticky="ew", padx=8, pady=4)
         self.url_entry.bind("<Return>", lambda e: self.download_pasted())
+        add_context_menu(self.url_entry, entry_menu(self.url_entry))
         self.paste_btn = self.tr(ttk.Button(f, command=self.download_pasted), "Download")
         self.paste_btn.grid(row=2, column=2, sticky="ew", pady=4)
         self.full_var = tk.BooleanVar(value=self.settings["full_treatment_for_pasted"])
@@ -219,6 +259,7 @@ class App:
         self.log_text = tk.Text(self.log_frame, height=11, width=86, wrap="word", state="disabled",
                                 bg=p.bg, fg=p.fg, relief="flat", borderwidth=6, font=(MONO_FONT, 9))
         self.log_text.grid(row=0, column=0, sticky="nsew")
+        add_context_menu(self.log_text, text_menu(self.log_text))
         sb = ttk.Scrollbar(self.log_frame, command=self.log_text.yview)
         sb.grid(row=0, column=1, sticky="ns")
         self.log_text.configure(yscrollcommand=sb.set)
@@ -245,10 +286,7 @@ class App:
         deleted = cleanup_old_logs()
         links = links_path(self.settings)
         if not links.exists() and not self.settings["links_file"]:
-            links.write_text(T("# Paste one YouTube link per line (songs or playlists).\n"
-                               "# Or search by name: start the line with ?   for example:\n"
-                               "#     ? Artist - Song\n"
-                               "# Lines starting with # are ignored.\n"), encoding="utf-8")
+            self._write_links_template(links)
         self.log(T("Ready · yt-dlp {version} · songs go to {folder}\\",
                    version=yt_dlp.version.__version__, folder=music_dir(self.settings).name), "info")
         if deleted:
@@ -261,8 +299,33 @@ class App:
             self.log(T("PROBLEM: ") + problem, "error")
         for problem in self.settings_problems:
             self.log(problem, "warning")
+        self._check_ytdlp_age()
+
+    def _check_ytdlp_age(self):
+        version = installed_ytdlp_version()
+        age = ytdlp_age_days(version)
+        if age is not None and age > OLD_AFTER_DAYS:
+            self._ytdlp_age = age
+            self._show_banner()
+            self.log(T("yt-dlp {version} is {days} days old: update it (button at the top).",
+                       version=version, days=age), "warning")
 
     # ============================================================== links file
+    @staticmethod
+    def _write_links_template(path: Path):
+        path.write_text(T("# Paste one YouTube link per line (songs or playlists).\n"
+                          "# Or search by name: start the line with ?   for example:\n"
+                          "#     ? Artist - Song\n"
+                          "# Lines starting with # are ignored.\n"), encoding="utf-8")
+
+    def edit_links(self):
+        """Open the links file in Notepad (created first if it doesn't exist yet)."""
+        path = links_path(self.settings)
+        if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            self._write_links_template(path)
+        open_in_notepad(path)
+
     def _refresh_links_label(self):
         path = links_path(self.settings)
         default = not self.settings["links_file"]
@@ -419,8 +482,8 @@ class App:
 
         def job(rep, c, summ):
             summ.report = core.check_library(s, rep, c, summ)
-        self._after_task = lambda summary: summary.report and LibraryWindow(self, summary.report)
-        self._start("Check library", job)
+        self._start("Check library", job,
+                    after=lambda summary: summary.report and LibraryWindow(self, summary.report))
 
     def remove_copies(self, copies):
         s = dict(self.settings)
@@ -431,13 +494,23 @@ class App:
         self._start("Square covers", lambda rep, c, summ: core.square_covers(files, s, rep, c, summ))
 
     def update_ytdlp(self):
-        self._start("Update yt-dlp", lambda rep, c, summ: core.update_ytdlp(rep), cancellable=False)
+        def job(rep, c, summ):
+            if not core.update_ytdlp(rep):
+                summ.counts["errors"] += 1
+
+        def after(summary):
+            if summary.is_clean():  # the new version is used after a restart: say so at the top
+                self._ytdlp_updated = True
+                self._show_banner()
+        self._start("Update yt-dlp", job, cancellable=False, after=after)
 
     # ========================================================= running a task
-    def _start(self, name: str, job, cancellable: bool = True):
-        """name: the task's English name (shown translated)."""
+    def _start(self, name: str, job, cancellable: bool = True, after=None):
+        """name: the task's English name (shown translated).
+        after(summary): called on the main thread if the task ends without Cancel."""
         if self.runner.busy:
             return
+        self._after_task = after
         shown = T(name)
         self._set_busy(True, cancellable)
         self._last_result = None
@@ -450,6 +523,7 @@ class App:
         self.total_pct.configure(text="")
         self.file_txt.configure(text="")
         self.log(f"── {shown} · {time.strftime('%H:%M')} " + "─" * 40, "header")
+        self._started_at = time.monotonic()
         self.runner.start(shown, job)
 
     def cancel(self):
@@ -509,9 +583,13 @@ class App:
         self.file_txt.configure(text="")
         self.item_var.set("")
         if self.close_when_done:
-            self.root.destroy()
-        elif after is not None and not cancelled:
+            self._close()
+            return
+        if after is not None and not cancelled:
             after(summary)
+        long_task = time.monotonic() - self._started_at > notify.LONG_TASK
+        if long_task and not cancelled and not notify.is_in_front(self.root):
+            notify.get_attention(self.root, summary.is_clean())
 
     def _show_result(self, summary: core.Summary, cancelled: bool):
         """The status line, in the current language (re-drawn if the language changes)."""
@@ -559,4 +637,13 @@ class App:
                 self.close_when_done = True
                 self.cancel()
             return
+        self._close()
+
+    def _close(self):
+        """Remember where the window is, then close."""
+        try:
+            self.settings.update(placement.current(self.root, self.settings))
+            save_settings(self.settings)
+        except Exception:  # never block closing
+            pass
         self.root.destroy()

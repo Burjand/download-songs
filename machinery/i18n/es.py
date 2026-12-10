@@ -438,4 +438,20 @@ ES = {
         "envía a la Papelera de reciclaje las copias de la carpeta principal de canciones que también "
         "están en la carpeta de una lista",
     "make the covers that aren't square square": "hace cuadradas las portadas que no lo son",
+
+    # --- interface and comfort ---------------------------------------------
+    "Update now": "Actualizar ahora",
+    "yt-dlp is {days} days old. Old versions cause most download failures.":
+        "yt-dlp tiene {days} días de antigüedad. Las versiones viejas causan la mayoría de las descargas fallidas.",
+    "yt-dlp was updated. Close and reopen the app to use the new version.":
+        "yt-dlp se actualizó. Cierra y vuelve a abrir la app para usar la versión nueva.",
+    "yt-dlp {version} is {days} days old: update it (button at the top).":
+        "yt-dlp {version} tiene {days} días de antigüedad: actualízalo (botón de arriba).",
+    "Edit links": "Editar enlaces",
+    "Cut": "Cortar",
+    "Copy": "Copiar",
+    "Paste": "Pegar",
+    "Select all": "Seleccionar todo",
+    '"{key}" must be a window size and position like "820x700+100+50".':
+        '"{key}" debe ser un tamaño y una posición de ventana como "820x700+100+50".',
 }

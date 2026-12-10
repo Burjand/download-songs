@@ -128,9 +128,9 @@ Para una sola canción rápida: pega su enlace (o escribe `? Artista - Canción`
 
 ## 3. Cómo usar la app
 
-**Archivo de enlaces.** La app lee tus enlaces de `links.txt`, junto a la app. **Elegir…** te deja usar otro archivo `.txt`; **Predeterminado** vuelve a `links.txt`. La app recuerda tu elección.
+**Archivo de enlaces.** La app lee tus enlaces de `links.txt`, junto a la app. **Editar enlaces** lo abre en el Bloc de notas. **Elegir…** te deja usar otro archivo `.txt`; **Predeterminado** vuelve a `links.txt`. La app recuerda tu elección.
 
-**Enlace o búsqueda.** Pega un enlace, o escribe `?` y el nombre de una canción (ver [Buscar por nombre](#6-buscar-por-nombre)), y presiona **Descargar** (o Enter). Si escribes un nombre sin el `?`, la app pregunta si quieres buscarlo.
+**Enlace o búsqueda.** Pega un enlace, o escribe `?` y el nombre de una canción (ver [Buscar por nombre](#6-buscar-por-nombre)), y presiona **Descargar** (o Enter). Haz clic derecho en el cuadro para **Pegar** (y Cortar, Copiar, Seleccionar todo). Si escribes un nombre sin el `?`, la app pregunta si quieres buscarlo.
 - Con **"también recortar, igualar volumen y agregar letras"** marcado, la canción recibe el tratamiento completo.
 - Sin marcar, solo se descarga.
 
@@ -157,6 +157,7 @@ Para una sola canción rápida: pega su enlace (o escribe `? Artista - Canción`
 - Los demás botones esperan a que termine. **Cancelar**, **?**, **Abrir carpeta de música** y el botón de idioma siguen funcionando.
 - **Cancelar** siempre se detiene en un **punto seguro**, así que ninguna canción queda dañada. Presiona el mismo botón más tarde y continúa donde se quedó.
 - Si cierras la ventana, la app pregunta si quieres cancelar y luego se cierra sola en el punto seguro.
+- Mientras tanto puedes usar otras ventanas. Cuando una tarea que tardó más de 30 segundos termina mientras estás en otra ventana, el **botón de la app en la barra de tareas parpadea** y Windows reproduce su sonido.
 
 **Al terminar,** la línea de abajo dice:
 
@@ -164,7 +165,11 @@ Para una sola canción rápida: pega su enlace (o escribe `? Artista - Canción`
 - **Completado: 2 enlaces fallaron, 3 sin letra, 1 advertencia (ver registro).** Lee las líneas naranjas y rojas del registro.
 - **Cancelado. Vuelve a ejecutarlo para continuar donde se quedó.** Presionaste Cancelar.
 
-**El registro** (el interruptor "Mostrar registro") muestra lo que la app está haciendo, paso a paso: canciones guardadas (verde), advertencias (naranja) y errores (rojo). Las líneas grises vienen del propio programa de descarga y siempre están en inglés. Una copia de cada registro se guarda 7 días en `machinery\data\logs\`.
+**El registro** (el interruptor "Mostrar registro") muestra lo que la app está haciendo, paso a paso: canciones guardadas (verde), advertencias (naranja) y errores (rojo). Las líneas grises vienen del propio programa de descarga y siempre están en inglés. Haz clic derecho en él para **copiar** líneas, por ejemplo un mensaje de error para pedir ayuda. Una copia de cada registro se guarda 7 días en `machinery\data\logs\`.
+
+**La ventana** se abre donde la dejaste la última vez, con el mismo tamaño (o maximizada, si lo estaba). Si ese lugar ya no está en la pantalla, por ejemplo después de desconectar un segundo monitor, se abre en el lugar normal.
+
+**"yt-dlp tiene 45 días de antigüedad".** yt-dlp, el programa de descarga que usa la app, necesita actualizarse cada pocas semanas porque YouTube cambia todo el tiempo. Cuando tiene más de 40 días, una línea naranja arriba lo avisa. Presiona **Actualizar ahora**, espera a que el registro diga que terminó y después cierra y vuelve a abrir la app.
 
 ---
 
@@ -392,6 +397,9 @@ Instala Python ([Paso 1](#paso-1-instala-python)) y luego cierra PowerShell y á
 **Una línea roja dice "PROBLEMA: No se encontró ffmpeg" o "No se encontró deno".**
 Instálalo con su comando del [Paso 2](#paso-2-instala-dos-programas-de-apoyo) y luego cierra y vuelve a abrir la app.
 
+**Una línea naranja arriba dice que yt-dlp es viejo.**
+Presiona **Actualizar ahora** y después cierra y vuelve a abrir la app. La mayoría de los problemas de descarga vienen de un yt-dlp viejo.
+
 **Advertencias que dicen "Signature solving failed" o "n challenge solving failed".**
 No las ignores: significan que YouTube cambió algo y las canciones pueden descargarse con **peor calidad**, muy lento o no descargarse.
 1. Presiona **⚙ Opciones → Actualizar yt-dlp** y luego cierra y vuelve a abrir la app.
@@ -492,7 +500,7 @@ machinery\           todo lo que la app necesita para funcionar
 Nunca necesitas abrir `machinery`, pero no la borres. Dentro hay:
 
 - **`data\`** guarda tus ajustes y registros. Se crea sola y es personal:
-  - `settings.json`: tus opciones y tu idioma;
+  - `settings.json`: tus opciones, tu idioma y dónde estaba la ventana;
   - `downloaded.txt` y `playlist_archives\`: qué canciones ya se descargaron. **Consérvalos:** gracias a ellos la app omite lo que ya está hecho;
   - `failed.txt`: enlaces que fallaron en el último "Descargar lista" (lo que usa **↻ Reintentar enlaces fallidos**);
   - `lyrics_not_found.txt`: canciones sin letra tras la última búsqueda;

@@ -128,9 +128,9 @@ To get a single song quickly: paste its link (or type `? Artist - Song`) in the 
 
 ## 3. Using the app
 
-**Links file.** The app reads your links from `links.txt` next to the app. **Choose…** lets you use another `.txt` file instead; **Default** goes back to `links.txt`. The app remembers your choice.
+**Links file.** The app reads your links from `links.txt` next to the app. **Edit links** opens it in Notepad. **Choose…** lets you use another `.txt` file instead; **Default** goes back to `links.txt`. The app remembers your choice.
 
-**Link or search.** Paste one link, or type `?` and a song's name (see [Searching by name](#6-searching-by-name)), then press **Download** (or Enter). If you type a name without the `?`, the app asks whether to search for it.
+**Link or search.** Paste one link, or type `?` and a song's name (see [Searching by name](#6-searching-by-name)), then press **Download** (or Enter). Right-click the box for **Paste** (and Cut, Copy, Select all). If you type a name without the `?`, the app asks whether to search for it.
 - With **"also trim, even volume and add lyrics"** ticked, the song gets the whole treatment.
 - Unticked, it is only downloaded.
 
@@ -157,6 +157,7 @@ To get a single song quickly: paste its link (or type `? Artist - Song`) in the 
 - The other buttons wait until it finishes. **Cancel**, **?**, **Open music folder** and the language button keep working.
 - **Cancel** always stops at a **safe point**, so no song is ever left broken. Press the same button again later and it continues where it stopped.
 - If you close the window, the app asks whether to cancel, then closes by itself at the safe point.
+- You can use other windows meanwhile. When a task that took more than 30 seconds ends while you are in another window, the app's **taskbar button flashes** and Windows plays its sound.
 
 **When it finishes,** the line at the bottom says:
 
@@ -164,7 +165,11 @@ To get a single song quickly: paste its link (or type `? Artist - Song`) in the 
 - **Complete: 2 links failed, 3 without lyrics, 1 warning (see log).** Read the orange and red lines in the log.
 - **Cancelled. Run it again to continue where it stopped.** You pressed Cancel.
 
-**The log** (the "Show log" switch) shows what the app is doing, step by step: songs saved (green), warnings (orange) and errors (red). The grey lines come from the downloader itself and are always in English. A copy of each log is saved for 7 days in `machinery\data\logs\`.
+**The log** (the "Show log" switch) shows what the app is doing, step by step: songs saved (green), warnings (orange) and errors (red). The grey lines come from the downloader itself and are always in English. Right-click it to **copy** lines, for example an error message to ask for help. A copy of each log is saved for 7 days in `machinery\data\logs\`.
+
+**The window** opens where you left it last time, with the same size (or maximized, if it was). If that place is no longer on screen, for example after unplugging a second monitor, it opens in the normal place.
+
+**"yt-dlp is 45 days old".** yt-dlp, the downloader inside the app, needs updating every few weeks because YouTube keeps changing. When it is more than 40 days old, an orange line at the top says so. Press **Update now**, wait for the log to say it's done, then close and reopen the app.
 
 ---
 
@@ -392,6 +397,9 @@ Install Python ([Step 1](#step-1-install-python)), then close PowerShell and ope
 **A red line says "PROBLEM: ffmpeg not found" or "deno not found".**
 Install it with its command from [Step 2](#step-2-install-two-helper-programs), then close and reopen the app.
 
+**An orange line at the top says yt-dlp is old.**
+Press **Update now**, then close and reopen the app. Most download problems come from an old yt-dlp.
+
 **Warnings that say "Signature solving failed" or "n challenge solving failed".**
 Don't ignore these: they mean YouTube changed something and songs may download in **worse quality**, very slowly, or not at all.
 1. Press **⚙ Options → Update yt-dlp**, then close and reopen the app.
@@ -492,7 +500,7 @@ machinery\           everything the app needs to work
 You never need to open `machinery`, but don't delete it. Inside it:
 
 - **`data\`** holds your settings and records. It is created by itself and is personal:
-  - `settings.json`: your options and language;
+  - `settings.json`: your options, language and where the window was;
   - `downloaded.txt` and `playlist_archives\`: which songs were already downloaded. **Keep them:** they are how the app skips what is done;
   - `failed.txt`: links that failed in the last "Download list" (what **↻ Retry failed links** uses);
   - `lyrics_not_found.txt`: songs without lyrics after the last search;
