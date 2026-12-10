@@ -7,7 +7,7 @@ short lines that a user understands. Until a version is released, its date
 is `(unreleased)`; the release refuses to publish a version without a date.
 The section's text becomes the release notes on GitHub.
 
-## 1.0.0 (unreleased)
+## 1.0.0 (2026-12-10)
 
 The first public version.
 
