@@ -1,0 +1,169 @@
+r"""
+trim.py - cutting the silence at the start and end of each song.
+
+  1. decode the audio (ffmpeg) and measure its loudness in 10 ms windows
+  2. find the first and last window louder than the threshold
+  3. cut there, keeping a small margin, WITHOUT re-encoding (no quality loss)
+  4. mark the file as trimmed, so later runs skip it instantly
+"""
+
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import numpy as np
+
+from ..i18n import N, T
+from ..processes import run_quiet
+from ..settings import music_dir
+from .progress import NO_CANCEL, CancelToken, Reporter, Summary
+from .tags import is_marked_trimmed, mark_trimmed, read_tags
+
+ANALYSIS_RATE = 22050  # Hz; loudness detection doesn't need full bandwidth
+WINDOW = 0.010         # seconds per loudness window
+MIN_TRIM = 0.25        # files where less than this would be removed are left as they are
+
+
+# ----------------------------------------------------------------------------
+# Finding the sound
+# ----------------------------------------------------------------------------
+def decode_pcm(path: Path) -> np.ndarray:
+    """The audio as stereo float samples at ANALYSIS_RATE."""
+    cmd = ["ffmpeg", "-v", "error", "-i", str(path), "-map", "0:a:0",
+           "-ac", "2", "-ar", str(ANALYSIS_RATE), "-f", "f32le", "-"]
+    raw = run_quiet(cmd).stdout
+    return np.frombuffer(raw, dtype=np.float32).reshape(-1, 2)
+
+
+def find_sound(samples: np.ndarray, threshold_db: float) -> tuple[float, float] | None:
+    """(start, end) in seconds of the part louder than threshold_db, or None if
+    nothing is. Loudness = RMS of each window, in dBFS (0 = the loudest possible)."""
+    hop = int(ANALYSIS_RATE * WINDOW)
+    n = len(samples) // hop
+    if n == 0:
+        return None
+    windows = samples[: n * hop].reshape(n, hop, 2).astype(np.float64)
+    level_db = 10 * np.log10((windows ** 2).mean(axis=(1, 2)) + 1e-12)
+    loud = np.flatnonzero(level_db > threshold_db)
+    if loud.size == 0:
+        return None
+    return loud[0] * WINDOW, (loud[-1] + 1) * WINDOW
+
+
+# ----------------------------------------------------------------------------
+# Cutting
+# ----------------------------------------------------------------------------
+def cut(src: Path, dst: Path, start: float, end: float, mark: str | None) -> None:
+    """Keep [start, end] without re-encoding. -ss/-to go BEFORE -i: after -i,
+    ffmpeg drops the cover art. ffmpeg also drops the lyrics, so they are read
+    first and put back. Written to a temp file and swapped in at once."""
+    lyrics = read_tags(src).getall("USLT")
+    tmp = dst.with_name(dst.name + ".tmp")
+    run_quiet(["ffmpeg", "-v", "error", "-y", "-ss", f"{start:.3f}", "-to", f"{end:.3f}",
+               "-i", str(src), "-map", "0", "-c", "copy", "-map_metadata", "0",
+               "-id3v2_version", "3", "-f", "mp3", str(tmp)])
+    tags = read_tags(tmp)
+    if lyrics:
+        tags.setall("USLT", lyrics)
+    if mark:
+        mark_trimmed(tags, mark)
+    tags.save(tmp, v2_version=3)
+    os.replace(tmp, dst)
+
+
+def _mark_untouched(src: Path, dst: Path, output: Path | None, mark: str) -> None:
+    """A song with (almost) no silence: copy it if writing elsewhere, and mark it."""
+    if output is not None:
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+    tags = read_tags(dst)
+    mark_trimmed(tags, mark)
+    tags.save(dst, v2_version=3)
+
+
+# ----------------------------------------------------------------------------
+# The step itself
+# ----------------------------------------------------------------------------
+def trim(files: list[Path] | None, settings: dict, rep: Reporter = Reporter(),
+         cancel: CancelToken = NO_CANCEL, summary: Summary | None = None,
+         base: Path | None = None, output: Path | None = None, dry_run: bool = False,
+         redo: bool = False) -> Summary:
+    """Trim silence at both ends.
+
+    files=None -> every MP3 in the music folder (subfolders included).
+    In place by default: files already marked as trimmed are skipped instantly.
+    output=<folder> -> write copies there instead (command-line option)."""
+    summary = summary or Summary()
+    base = base or music_dir(settings)
+    if files is None:
+        files = sorted(base.rglob("*.mp3")) if base.exists() else []
+        if output is not None and output.resolve().is_relative_to(base.resolve()):
+            files = [f for f in files if not f.resolve().is_relative_to(output.resolve())]
+    threshold = settings["silence_threshold_db"]
+    before, after = settings["keep_before"], settings["keep_after"]
+    mark = f"threshold={threshold} keep={before}/{after}"
+    rep.log(N(len(files),
+              "Trimming silence: {n} file, threshold {threshold} dBFS, "
+              "keeping {before} s before / {after} s after the sound",
+              "Trimming silence: {n} files, threshold {threshold} dBFS, "
+              "keeping {before} s before / {after} s after the sound",
+              threshold=threshold, before=before, after=after)
+            + (T(" (DRY RUN)") if dry_run else ""))
+    for i, src in enumerate(files, start=1):
+        cancel.check()  # between files only: a file being written is always finished
+        rel = src.relative_to(base) if src.is_relative_to(base) else Path(src.name)
+        dst = (output / rel) if output else src
+        rep.task(T("Trimming silence · file {i} of {n}", i=i, n=len(files)), (i - 1) / max(len(files), 1))
+        rep.item(str(rel))
+        rep.file_progress(None)
+        try:
+            _trim_one(src, dst, rel, settings, mark, output, dry_run, redo, rep, summary)
+        except (subprocess.CalledProcessError, OSError) as e:
+            err = e.stderr.decode(errors="replace").strip() if getattr(e, "stderr", None) else str(e)
+            rep.log(T("{name}: ERROR {error}", name=rel, error=err), "error")
+            summary.counts["trim_errors"] += 1
+    c = summary.counts
+    rep.log(T("Trimming done: {trimmed} trimmed, {untouched} had no silence, "
+              "{already} already done, {silent} silent, {errors} errors",
+              trimmed=c["trimmed"], untouched=c["untouched"], already=c["already_trimmed"],
+              silent=c["no_sound"], errors=c["trim_errors"]))
+    rep.task(T("Trimming silence · done"), 1.0)
+    return summary
+
+
+def _trim_one(src: Path, dst: Path, rel: Path, settings: dict, mark: str, output: Path | None,
+              dry_run: bool, redo: bool, rep: Reporter, summary: Summary) -> None:
+    """One file. Updates summary.counts and logs the result."""
+    if output is None and not redo and is_marked_trimmed(src):
+        summary.counts["already_trimmed"] += 1
+        return
+    if output is not None and dst.exists():
+        summary.counts["already_trimmed"] += 1
+        return
+    threshold = settings["silence_threshold_db"]
+    samples = decode_pcm(src)
+    duration = len(samples) / ANALYSIS_RATE
+    sound = find_sound(samples, threshold)
+    if sound is None:
+        rep.log(T("{name}: no sound above {threshold} dBFS, skipped (broken download?)",
+                  name=rel, threshold=threshold), "warning")
+        summary.counts["no_sound"] += 1
+        return
+    start = max(0.0, sound[0] - settings["keep_before"])
+    end = min(duration, sound[1] + settings["keep_after"])
+    cut_start, cut_end = start, duration - end
+    if cut_start + cut_end < MIN_TRIM:
+        summary.counts["untouched"] += 1
+        if not dry_run:
+            _mark_untouched(src, dst, output, mark)
+        rep.log(T("{name}: nothing to trim", name=rel), "detail")
+        return
+    msg = T("-{start:.2f}s start, -{end:.2f}s end ({old:.1f}s -> {new:.1f}s)",
+            start=cut_start, end=cut_end, old=duration, new=end - start)
+    if not dry_run:
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        cut(src, dst, start, end, mark)
+    summary.counts["trimmed"] += 1
+    rep.log(T("{name}: would trim {what}" if dry_run else "{name}: trimmed {what}",
+              name=rel, what=msg), "success")

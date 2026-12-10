@@ -1,13 +1,7 @@
 # Personal data: never commit
+machinery/data/
 music/
 links.txt
-machinery/settings.json
-machinery/downloaded.txt
-machinery/failed.txt
-machinery/lyrics_not_found.txt
-machinery/playlist_archives/
-machinery/logs/
-machinery/temp/
 *.mp3
 *.webm
 *.m4a

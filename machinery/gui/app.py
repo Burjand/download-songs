@@ -1,0 +1,456 @@
+"""
+app.py - the main window.
+
+    header       title, language button, ⚙ Options, ?
+    links        which links file; paste a single link
+    actions      Download list, Trim silence, Add lyrics, Do everything
+    progress     task line, current file, Total and File bars
+    log          what happens under the hood (can be hidden)
+    bottom       status line, Open music folder, Cancel
+
+The tasks themselves run in the background through runner.TaskRunner, which
+calls the on_* methods below with their progress.
+"""
+
+import time
+import tkinter as tk
+import tkinter.font as tkfont
+from pathlib import Path
+from tkinter import filedialog, messagebox, ttk
+
+import yt_dlp.version
+
+from .. import core
+from ..i18n import N, T, language, set_language
+from ..logfiles import LOG_KEEP_DAYS, cleanup_old_logs
+from ..paths import ICON_FILE
+from ..requirements import program_problems
+from ..settings import links_path, music_dir, save_settings
+from . import APP_NAME
+from .help_window import HelpWindow
+from .helpers import open_folder, shorten
+from .options_window import OptionsWindow
+from .runner import TaskRunner
+from .theme import ACCENT_BUTTON, MONO_FONT, SWITCH, Palette, apply_theme, sv_ttk, windows_dark_mode
+
+LOG_MAX_LINES = 4000  # the log widget keeps the last lines only; the full log is in the file
+
+
+class App:
+    def __init__(self, root: tk.Tk, settings: dict):
+        self.root = root
+        self.settings = settings
+        self.palette = Palette(windows_dark_mode())
+        self.runner = TaskRunner(root, self)
+        self.close_when_done = False
+        # Language: every widget with a fixed text is registered here, so the
+        # language button can re-label them all without rebuilding the window.
+        self._texts: list[tuple[tk.Misc, object]] = []
+        self._idle_task = "Ready"   # English key of the task line when idle
+        self._last_result = None    # (Summary, cancelled) of the last task
+        self.help_win: HelpWindow | None = None
+
+        root.title(T(APP_NAME))
+        try:
+            self.icon = tk.PhotoImage(file=str(ICON_FILE))
+            root.iconphoto(True, self.icon)
+        except tk.TclError:
+            pass
+        apply_theme(self.palette.dark)
+        self.bold = tkfont.nametofont("TkDefaultFont").copy()
+        self.bold.configure(weight="bold")
+        self.title_font = tkfont.nametofont("TkDefaultFont").copy()
+        self.title_font.configure(size=self.title_font.cget("size") + 4, weight="bold")
+
+        self._build()
+        self._startup_checks()
+        root.protocol("WM_DELETE_WINDOW", self.on_close)
+
+    # ================================================================ language
+    def tr(self, widget, text):
+        """Give a widget a text that follows the language button.
+        text: an English text (translated with T), or a function returning the text."""
+        make = text if callable(text) else (lambda: T(text))
+        self._texts.append((widget, make))
+        widget.configure(text=make())
+        return widget
+
+    def toggle_language(self):
+        new = "es" if language() == "en" else "en"
+        set_language(new)
+        self._save_setting("language", new)
+        self._apply_language()
+        self.log(T("Language: English"), "detail")
+
+    def _apply_language(self):
+        self.root.title(T(APP_NAME))
+        for widget, make in self._texts:
+            widget.configure(text=make())
+        self._refresh_links_label()
+        if not self.runner.busy:  # while a task runs, the engine's next message updates these
+            self.task_var.set(T(self._idle_task))
+            if self._last_result:
+                self._show_result(*self._last_result)
+        if self.help_win is not None and self.help_win.winfo_exists():
+            self.help_win.fill()
+
+    # ================================================================== layout
+    def _build(self):
+        f = ttk.Frame(self.root, padding=16)
+        f.grid(row=0, column=0, sticky="nsew")
+        self.root.columnconfigure(0, weight=1)
+        self.root.rowconfigure(0, weight=1)
+        f.columnconfigure(1, weight=1)
+        self._build_header(f)
+        self._build_links(f)
+        self._build_actions(f)
+        ttk.Separator(f).grid(row=6, column=0, columnspan=3, sticky="ew", pady=14)
+        self._build_progress(f)
+        self._build_log(f)
+        self._build_bottom(f)
+        self._busy_widgets = [self.options_btn, self.choose_btn, self.default_btn, self.url_entry,
+                              self.paste_btn, self.full_chk, self.btn_download, self.btn_trim,
+                              self.btn_lyrics, self.btn_all]
+        self._refresh_links_label()
+        self.root.minsize(620, 0)
+
+    def _build_header(self, f):
+        hdr = ttk.Frame(f)
+        hdr.grid(row=0, column=0, columnspan=3, sticky="ew")
+        self.tr(ttk.Label(hdr, font=self.title_font), lambda: "♫  " + T(APP_NAME)).pack(side="left")
+        ttk.Button(hdr, text="?", width=3, command=self.show_help).pack(side="right")
+        self.options_btn = self.tr(ttk.Button(hdr, command=self.show_options), "⚙  Options")
+        self.options_btn.pack(side="right", padx=(0, 6))
+        # shows the language you switch TO, written in that language
+        self.lang_btn = self.tr(ttk.Button(hdr, command=self.toggle_language),
+                                lambda: "Español" if language() == "en" else "English")
+        self.lang_btn.pack(side="right", padx=(0, 6))
+
+    def _build_links(self, f):
+        self.tr(ttk.Label(f), "Links file:").grid(row=1, column=0, sticky="w", pady=(14, 4))
+        self.links_var = tk.StringVar()
+        ttk.Label(f, textvariable=self.links_var).grid(row=1, column=1, sticky="w", padx=8, pady=(14, 4))
+        lf = ttk.Frame(f)
+        lf.grid(row=1, column=2, sticky="e", pady=(14, 4))
+        self.choose_btn = self.tr(ttk.Button(lf, command=self.choose_links), "Choose…")
+        self.choose_btn.pack(side="left")
+        self.default_btn = self.tr(ttk.Button(lf, command=self.default_links), "Default")
+        self.default_btn.pack(side="left", padx=(6, 0))
+
+        self.tr(ttk.Label(f), "Paste a link:").grid(row=2, column=0, sticky="w", pady=4)
+        self.url_var = tk.StringVar()
+        self.url_entry = ttk.Entry(f, textvariable=self.url_var)
+        self.url_entry.grid(row=2, column=1, sticky="ew", padx=8, pady=4)
+        self.url_entry.bind("<Return>", lambda e: self.download_pasted())
+        self.paste_btn = self.tr(ttk.Button(f, command=self.download_pasted), "Download")
+        self.paste_btn.grid(row=2, column=2, sticky="ew", pady=4)
+        self.full_var = tk.BooleanVar(value=self.settings["full_treatment_for_pasted"])
+        self.full_chk = self.tr(
+            ttk.Checkbutton(f, variable=self.full_var,
+                            command=lambda: self._save_setting("full_treatment_for_pasted",
+                                                               self.full_var.get())),
+            "also trim and add lyrics")
+        self.full_chk.grid(row=3, column=1, sticky="w", padx=8)
+
+    def _build_actions(self, f):
+        acts = ttk.Frame(f)
+        acts.grid(row=4, column=0, columnspan=3, sticky="ew", pady=(14, 6))
+        for c in range(3):
+            acts.columnconfigure(c, weight=1, uniform="a")
+        self.btn_download = self.tr(ttk.Button(acts, command=self.download_list), "Download list")
+        self.btn_trim = self.tr(ttk.Button(acts, command=self.trim), "Trim silence")
+        self.btn_lyrics = self.tr(ttk.Button(acts, command=self.lyrics), "Add lyrics")
+        for c, b in enumerate((self.btn_download, self.btn_trim, self.btn_lyrics)):
+            b.grid(row=0, column=c, sticky="ew", padx=(0 if c == 0 else 4, 0 if c == 2 else 4))
+        self.btn_all = self.tr(ttk.Button(f, style=ACCENT_BUTTON, command=self.do_everything),
+                               "▶   Do everything   (download → trim → lyrics)")
+        self.btn_all.grid(row=5, column=0, columnspan=3, sticky="ew")
+
+    def _build_progress(self, f):
+        self.task_var = tk.StringVar(value=T(self._idle_task))
+        ttk.Label(f, textvariable=self.task_var, font=self.bold).grid(row=7, column=0, columnspan=3, sticky="w")
+        self.item_var = tk.StringVar(value="")
+        ttk.Label(f, textvariable=self.item_var).grid(row=8, column=0, columnspan=3, sticky="w", pady=(2, 6))
+        self.tr(ttk.Label(f), "Total").grid(row=9, column=0, sticky="w")
+        self.total_bar = ttk.Progressbar(f, maximum=100)
+        self.total_bar.grid(row=9, column=1, sticky="ew", padx=8, pady=3)
+        self.total_pct = ttk.Label(f, text="", width=18)
+        self.total_pct.grid(row=9, column=2, sticky="w")
+        self.tr(ttk.Label(f), "File").grid(row=10, column=0, sticky="w")
+        self.file_bar = ttk.Progressbar(f, maximum=100)
+        self.file_bar.grid(row=10, column=1, sticky="ew", padx=8, pady=3)
+        self.file_txt = ttk.Label(f, text="", width=18)
+        self.file_txt.grid(row=10, column=2, sticky="w")
+
+    def _build_log(self, f):
+        self.show_log_var = tk.BooleanVar(value=self.settings["show_log"])
+        self.tr(ttk.Checkbutton(f, variable=self.show_log_var, style=SWITCH, command=self._toggle_log),
+                "Show log").grid(row=11, column=0, columnspan=3, sticky="w", pady=(10, 4))
+        self.log_frame = ttk.Frame(f)
+        self.log_frame.grid(row=12, column=0, columnspan=3, sticky="nsew")
+        f.rowconfigure(12, weight=1)
+        self.log_frame.columnconfigure(0, weight=1)
+        self.log_frame.rowconfigure(0, weight=1)
+        p = self.palette
+        self.log_text = tk.Text(self.log_frame, height=11, width=86, wrap="word", state="disabled",
+                                bg=p.bg, fg=p.fg, relief="flat", borderwidth=6, font=(MONO_FONT, 9))
+        self.log_text.grid(row=0, column=0, sticky="nsew")
+        sb = ttk.Scrollbar(self.log_frame, command=self.log_text.yview)
+        sb.grid(row=0, column=1, sticky="ns")
+        self.log_text.configure(yscrollcommand=sb.set)
+        for level, color in p.log_colors.items():
+            self.log_text.tag_configure(level, foreground=color)
+        self.log_text.tag_configure("header", foreground=p.fg, font=(MONO_FONT, 9, "bold"))
+        if not self.show_log_var.get():
+            self.log_frame.grid_remove()
+
+    def _build_bottom(self, f):
+        bottom = ttk.Frame(f)
+        bottom.grid(row=13, column=0, columnspan=3, sticky="ew", pady=(12, 0))
+        self.status_var = tk.StringVar(value="")
+        self.status_lbl = ttk.Label(bottom, textvariable=self.status_var, font=self.bold)
+        self.status_lbl.pack(side="left")
+        self.cancel_btn = self.tr(ttk.Button(bottom, command=self.cancel), "Cancel")
+        self.cancel_btn.pack(side="right")
+        self.cancel_btn.state(["disabled"])
+        self.tr(ttk.Button(bottom, command=lambda: open_folder(music_dir(self.settings))),
+                "Open music folder").pack(side="right", padx=(0, 6))
+
+    # ================================================================= startup
+    def _startup_checks(self):
+        deleted = cleanup_old_logs()
+        links = links_path(self.settings)
+        if not links.exists() and not self.settings["links_file"]:
+            links.write_text(T("# Paste one YouTube link per line (songs or playlists).\n"
+                               "# Lines starting with # are ignored.\n"), encoding="utf-8")
+        self.log(T("Ready · yt-dlp {version} · songs go to {folder}\\",
+                   version=yt_dlp.version.__version__, folder=music_dir(self.settings).name), "info")
+        if deleted:
+            self.log(N(deleted, "Deleted {n} log file older than {days} days.",
+                       "Deleted {n} log files older than {days} days.", days=LOG_KEEP_DAYS), "detail")
+        if sv_ttk is None:
+            self.log(T("The Windows 11 look needs sv-ttk:  {command}",
+                       command="python -m pip install sv-ttk"), "warning")
+        for problem in program_problems():
+            self.log(T("PROBLEM: ") + problem, "error")
+
+    # ============================================================== links file
+    def _refresh_links_label(self):
+        path = links_path(self.settings)
+        default = not self.settings["links_file"]
+        where = T("  (default)") if default else f"  ({path.parent})"
+        self.links_var.set(shorten(path.name + where, 60))
+        self.default_btn.state(["disabled"] if default or self.runner.busy else ["!disabled"])
+
+    def choose_links(self):
+        current = links_path(self.settings)
+        chosen = filedialog.askopenfilename(title=T("Choose the links file"), initialdir=current.parent,
+                                            filetypes=[(T("Text files"), "*.txt"), (T("All files"), "*.*")])
+        if chosen:
+            self._save_setting("links_file", str(Path(chosen)))
+            self._refresh_links_label()
+
+    def default_links(self):
+        self._save_setting("links_file", "")
+        self._refresh_links_label()
+
+    def _save_setting(self, key, value):
+        self.settings[key] = value
+        save_settings(self.settings)
+
+    def _links_from_file(self) -> list[str] | None:
+        path = links_path(self.settings)
+        if not path.exists():
+            messagebox.showwarning(T(APP_NAME), T("The links file doesn't exist:\n{path}", path=path))
+            return None
+        links = core.read_links(path)
+        if not links:
+            messagebox.showinfo(T(APP_NAME), T("{name} has no links yet.\n\n"
+                                               "Put one YouTube link per line, save it, and try again.",
+                                               name=path.name))
+            return None
+        return links
+
+    # ================================================================= actions
+    # Each action builds a job(reporter, cancel_token, summary) and starts it.
+    # The settings are copied first, so changing Options during a task can't
+    # affect the task that is running.
+    def download_list(self):
+        links = self._links_from_file()
+        if links:
+            s = dict(self.settings)
+            self._start("Download list", lambda rep, c, summ: core.download(links, s, rep, c, summ))
+
+    def trim(self):
+        s = dict(self.settings)
+        self._start("Trim silence", lambda rep, c, summ: core.trim(None, s, rep, c, summ))
+
+    def lyrics(self):
+        s = dict(self.settings)
+        self._start("Add lyrics", lambda rep, c, summ: core.add_lyrics(None, s, rep, c, summ))
+
+    def do_everything(self):
+        links = self._links_from_file()
+        if not links:
+            return
+        s = dict(self.settings)
+
+        def job(rep, c, summ):
+            core.download(links, s, rep, c, summ)
+            core.trim(None, s, rep, c, summ)
+            core.add_lyrics(None, s, rep, c, summ)
+        self._start("Do everything", job)
+
+    def download_pasted(self):
+        if self.runner.busy:
+            return
+        url = self.url_var.get().strip()
+        if not url:
+            self.url_entry.focus_set()
+            return
+        if "://" not in url:
+            url = "https://" + url
+        if not any(h in url for h in ("youtube.com/", "youtu.be/")):
+            if not messagebox.askyesno(T(APP_NAME), T("This doesn't look like a YouTube link:\n\n"
+                                                      "{url}\n\nTry anyway?", url=url)):
+                return
+        s = dict(self.settings)
+        full = self.full_var.get()
+        if s["add_pasted_links_to_file"]:
+            core.add_link_to_file(url, links_path(s))
+
+        def job(rep, c, summ):
+            core.download([url], s, rep, c, summ, write_failed_file=False)
+            if full and summ.new_files:
+                new = list(summ.new_files)
+                core.trim(new, s, rep, c, summ)
+                core.add_lyrics(new, s, rep, c, summ, write_not_found_file=False)
+        self.url_var.set("")
+        self._start("Download link + trim + lyrics" if full else "Download link", job)
+
+    def update_ytdlp(self):
+        self._start("Update yt-dlp", lambda rep, c, summ: core.update_ytdlp(rep), cancellable=False)
+
+    # ========================================================= running a task
+    def _start(self, name: str, job, cancellable: bool = True):
+        """name: the task's English name (shown translated)."""
+        if self.runner.busy:
+            return
+        shown = T(name)
+        self._set_busy(True, cancellable)
+        self._last_result = None
+        self.status_var.set("")
+        self.status_lbl.configure(foreground="")
+        self.task_var.set(shown)
+        self.item_var.set("")
+        self._set_bar(self.total_bar, 0)
+        self._set_bar(self.file_bar, 0)
+        self.total_pct.configure(text="")
+        self.file_txt.configure(text="")
+        self.log(f"── {shown} · {time.strftime('%H:%M')} " + "─" * 40, "header")
+        self.runner.start(shown, job)
+
+    def cancel(self):
+        if self.runner.busy:
+            self.runner.cancel()
+            self.cancel_btn.state(["disabled"])
+            self.status_var.set(T("Cancelling… (stopping at a safe point)"))
+
+    def _set_busy(self, busy: bool, cancellable: bool = True):
+        for w in self._busy_widgets:
+            w.state(["disabled"] if busy else ["!disabled"])
+        if not busy:
+            self._refresh_links_label()  # re-disables "Default" if appropriate
+        self.cancel_btn.state(["!disabled"] if busy and cancellable else ["disabled"])
+
+    @staticmethod
+    def _set_bar(bar: ttk.Progressbar, fraction):
+        """fraction 0..1, or None for "busy, amount unknown" (a moving bar)."""
+        if fraction is None:
+            if str(bar.cget("mode")) != "indeterminate":
+                bar.configure(mode="indeterminate")
+                bar.start(12)
+        else:
+            if str(bar.cget("mode")) != "determinate":
+                bar.stop()
+                bar.configure(mode="determinate")
+            bar["value"] = max(0.0, min(1.0, fraction)) * 100
+
+    # --- called by the TaskRunner, on the main thread ---------------------------
+    def on_log(self, text, level):
+        self.log(text, level)
+
+    def on_task(self, text, fraction):
+        self.task_var.set(text)
+        self._set_bar(self.total_bar, fraction)
+        self.total_pct.configure(text="" if fraction is None else f"{fraction:.0%}")
+
+    def on_item(self, text):
+        self.item_var.set(shorten(text, 80))
+
+    def on_file(self, fraction, text):
+        self._set_bar(self.file_bar, 0 if fraction is None else fraction)
+        self.file_txt.configure(text=text or ("" if fraction is None else f"{fraction:.0%}"))
+
+    def on_done(self, summary: core.Summary, cancelled: bool):
+        self._set_busy(False)
+        self._last_result = (summary, cancelled)
+        self._show_result(summary, cancelled)
+        self._idle_task = "Cancelled" if cancelled else "Done"
+        self.task_var.set(T(self._idle_task))
+        if not cancelled:
+            self._set_bar(self.total_bar, 1.0)
+            self.total_pct.configure(text="100%")
+        self._set_bar(self.file_bar, 0)       # the current file is over either way
+        self.file_txt.configure(text="")
+        self.item_var.set("")
+        if self.close_when_done:
+            self.root.destroy()
+
+    def _show_result(self, summary: core.Summary, cancelled: bool):
+        """The status line, in the current language (re-drawn if the language changes)."""
+        self.status_var.set(summary.status_text(cancelled))
+        ok = summary.is_clean(cancelled)
+        self.status_lbl.configure(foreground=self.palette.ok if ok else self.palette.warn)
+
+    # ===================================================================== log
+    def log(self, text: str, level: str = "info"):
+        self.log_text.configure(state="normal")
+        self.log_text.insert("end", text + "\n", level)
+        lines = int(self.log_text.index("end-1c").split(".")[0])
+        if lines > LOG_MAX_LINES:
+            self.log_text.delete("1.0", f"{lines - LOG_MAX_LINES}.0")
+        self.log_text.see("end")
+        self.log_text.configure(state="disabled")
+
+    def _toggle_log(self):
+        show = self.show_log_var.get()
+        if show:
+            self.log_frame.grid()
+        else:
+            self.log_frame.grid_remove()
+        self.root.geometry("")  # let the window shrink/grow to fit
+        self._save_setting("show_log", show)
+
+    # ============================================================ windows, close
+    def show_help(self):
+        if self.help_win is not None and self.help_win.winfo_exists():
+            self.help_win.deiconify()
+            self.help_win.lift()
+            self.help_win.focus_set()
+        else:
+            self.help_win = HelpWindow(self.root, self.palette)
+
+    def show_options(self):
+        if not self.runner.busy:
+            OptionsWindow(self)
+
+    def on_close(self):
+        if self.runner.busy:
+            if messagebox.askyesno(T(APP_NAME), T("A task is running.\n\nCancel it and close? "
+                                                  "It stops at a safe point, and running it again "
+                                                  "continues where it stopped.")):
+                self.close_when_done = True
+                self.cancel()
+            return
+        self.root.destroy()

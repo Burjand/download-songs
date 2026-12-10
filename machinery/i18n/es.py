@@ -1,71 +1,12 @@
-r"""
-toolkit_lang.py - the app's texts in English and Spanish.
+"""
+es.py - the Spanish texts. The key is the English text, exactly as it appears
+in the code; the value is its Spanish version.
 
-Standard library only, like toolkit_settings.py.
-
-How it works: the English text is the key. Every visible text in the app,
-the engine and the scripts goes through T(), which returns it in the current
-language:
-
-    T("Saved: {name}", name="Queen - Bohemian Rhapsody.mp3")
-        English  ->  Saved: Queen - Bohemian Rhapsody.mp3
-        Spanish  ->  Guardada: Queen - Bohemian Rhapsody.mp3
-
-N() picks the singular or plural form first ("1 error" / "3 errors").
-A text missing from ES simply stays in English, so nothing ever breaks.
-To change a Spanish text, edit it in ES below (keep the {names} as they are).
+To change a Spanish text: edit the value, keep every {name} placeholder.
+To add a text: wrap the English text in T("...") in the code, then add its
+line here (a missing line just shows the English text).
 """
 
-import locale
-import os
-
-LANGUAGES = ("en", "es")
-_current = "en"
-
-
-def set_language(code: str) -> None:
-    global _current
-    _current = code if code in LANGUAGES else "en"
-
-
-def language() -> str:
-    return _current
-
-
-def windows_language() -> str:
-    """'es' if Windows is in Spanish (any country), otherwise 'en'."""
-    if os.name == "nt":
-        try:
-            import ctypes
-            lang_id = ctypes.windll.kernel32.GetUserDefaultUILanguage()  # display language
-            return "es" if lang_id & 0x3FF == 0x0A else "en"  # 0x0A = Spanish, all countries
-        except Exception:
-            pass
-    for var in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):  # Linux / macOS
-        if os.environ.get(var):
-            return "es" if os.environ[var].lower().startswith("es") else "en"
-    try:
-        name = locale.getlocale()[0] or ""
-    except ValueError:
-        name = ""
-    return "es" if name.lower().startswith(("es", "spanish")) else "en"
-
-
-def T(text: str, **values) -> str:
-    """text in the current language, with {placeholders} filled in."""
-    if _current == "es":
-        text = ES.get(text, text)
-    return text.format(**values) if values else text
-
-
-def N(count: int, singular: str, plural: str, **values) -> str:
-    """Like T(), choosing the singular or the plural form. {n} is the count."""
-    return T(singular if count == 1 else plural, n=count, **values)
-
-
-# ----------------------------------------------------------------------------
-# Spanish
-# ----------------------------------------------------------------------------
 ES = {
     # --- the window -------------------------------------------------------
     "Songs download": "Descarga de canciones",
@@ -277,7 +218,23 @@ ES = {
         "Deno {version} es demasiado antiguo (se necesita 2.3.0+). Actualízalo con:  "
         "winget upgrade --id DenoLand.Deno -e",
 
-    # --- command-line scripts ---------------------------------------------
+    # --- command line (python -m machinery ...) ---------------------------
+    "Download songs from YouTube as MP3s, trim the silence and add lyrics.":
+        "Descarga canciones de YouTube como MP3, recorta el silencio y agrega la letra.",
+    'download every link in the links file (the "Download list" button)':
+        'descarga todos los enlaces del archivo de enlaces (el botón "Descargar lista")',
+    "Downloads every link in the links file into the music folder.":
+        "Descarga todos los enlaces del archivo de enlaces en la carpeta de música.",
+    'trim the silence of the songs (the "Trim silence" button)':
+        'recorta el silencio de las canciones (el botón "Recortar silencio")',
+    'add lyrics to the songs (the "Add lyrics" button)':
+        'agrega la letra a las canciones (el botón "Agregar letras")',
+    "fix wrong song names listed in machinery\\corrections.py":
+        "corrige los nombres equivocados anotados en machinery\\corrections.py",
+    "Renames songs and corrects their artist and title, as listed in NAME_FIXES in "
+    "machinery\\corrections.py. Shows the plan first and changes nothing until you confirm.":
+        "Cambia el nombre de las canciones y corrige su artista y título, según NAME_FIXES en "
+        "machinery\\corrections.py. Primero muestra el plan y no cambia nada hasta que confirmes.",
     "Missing Python packages. Install them with:\n    {command}":
         "Faltan paquetes de Python. Instálalos con:\n    {command}",
     "Can't find the links file: {path}": "No se encuentra el archivo de enlaces: {path}",
@@ -297,8 +254,7 @@ ES = {
     "folder or one .mp3": "carpeta o un .mp3",
     "replace lyrics that are already there": "reemplazar las letras que ya existen",
     "only look up and report": "solo buscar e informar",
-    # fix_names.py
-    "mutagen is missing. Install with:  {command}": "Falta mutagen. Instálalo con:  {command}",
+    # fix-names
     "fix": "corregir",
     "already fixed": "ya corregido",
     "CONFLICT: both names exist, skipping": "CONFLICTO: existen los dos nombres, se omite",

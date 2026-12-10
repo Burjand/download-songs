@@ -1,0 +1,407 @@
+# Descarga de canciones (songs download)
+
+Descarga canciones y listas de reproducción completas de YouTube como archivos MP3, desde una ventana pequeña.
+
+**[Read in English](README.md)**
+
+Lo que hace por ti:
+
+- Guarda cada canción como un MP3 llamado **"Artista - Canción"**, con el artista, el título y la portada correctos guardados dentro, para que los teléfonos y los reproductores de música las muestren bien.
+- Descarga **listas de reproducción completas**, cada una en su propia carpeta.
+- **Recorta el silencio** al inicio y al final de cada canción.
+- Agrega la **letra** de cada canción (cuando se encuentra).
+- Funciona en **español e inglés**.
+
+Funciona en Windows 10 y 11.
+
+## Contenido
+
+1. [Instalación (una sola vez)](#1-instalación-una-sola-vez)
+2. [Inicio rápido](#2-inicio-rápido)
+3. [Cómo usar la app](#3-cómo-usar-la-app)
+4. [Opciones](#4-opciones)
+5. [Listas de reproducción](#5-listas-de-reproducción)
+6. [Cómo se nombran las canciones](#6-cómo-se-nombran-las-canciones)
+7. [Recortar el silencio](#7-recortar-el-silencio)
+8. [Letras](#8-letras)
+9. [Corregir un nombre equivocado](#9-corregir-un-nombre-equivocado)
+10. [Cuando algo sale mal](#10-cuando-algo-sale-mal)
+11. [Para usuarios avanzados: la línea de comandos](#11-para-usuarios-avanzados-la-línea-de-comandos)
+12. [Qué hay en la carpeta](#12-qué-hay-en-la-carpeta)
+13. [Acerca de](#13-acerca-de)
+
+---
+
+## 1. Instalación (una sola vez)
+
+Necesitas cuatro cosas. Toma unos 10 minutos y todo es gratis.
+
+**Antes de empezar: cómo abrir PowerShell.** Algunos pasos te piden escribir un comando en PowerShell, la ventana de comandos de Windows. Presiona la **tecla Windows**, escribe `powershell` y presiona **Enter**. Para ejecutar un comando, escríbelo (o pégalo con clic derecho) y presiona **Enter**.
+
+### Paso 1: Instala Python
+
+Python es el lenguaje en el que está escrita la app.
+
+1. Abre **Microsoft Store**, busca **Python Install Manager** y presiona **Instalar** (u **Obtener**).
+2. Abre PowerShell y escribe:
+
+   ```
+   python --version
+   ```
+
+   La primera vez puede hacerte algunas preguntas de configuración: acepta las respuestas sugeridas (presiona **Enter** o **Y**). Si todavía no tienes Python, descarga el más reciente por sí solo. Cuando muestre algo como `Python 3.14.0`, Python está listo.
+
+*Otras formas de conseguirlo: el "Python install manager" de python.org/downloads, o este comando en PowerShell: `winget install 9NQ7512CXL7T`*
+
+### Paso 2: Instala dos programas de apoyo
+
+En PowerShell, ejecuta estas dos líneas, una a la vez:
+
+```
+winget install --id Gyan.FFmpeg -e
+winget install --id DenoLand.Deno -e
+```
+
+- **ffmpeg** convierte las canciones a MP3 y recorta el silencio.
+- **Deno** es necesario para descargar de YouTube.
+
+### Paso 3: Instala los complementos de Python
+
+**Cierra PowerShell y abre uno nuevo** (para que Windows encuentre los programas que acabas de instalar). Luego ejecuta esta línea:
+
+```
+python -m pip install -U "yt-dlp[default]" mutagen numpy sv-ttk
+```
+
+Qué son, por si te da curiosidad:
+
+- **yt-dlp** descarga de YouTube.
+- **mutagen** escribe dentro del MP3 el nombre de la canción, el artista, la letra y la portada.
+- **numpy** mide el volumen para encontrar el silencio.
+- **sv-ttk** le da a la ventana el aspecto de Windows 11 (opcional: sin él la app se ve más sencilla, pero funciona igual).
+
+### Paso 4: Comprueba que todo esté instalado
+
+Ejecuta estas tres líneas. Cada una debe mostrar un número de versión, no un error:
+
+```
+python --version
+ffmpeg -version
+deno --version
+```
+
+Deno debe ser la versión 2.3.0 o una más nueva.
+
+### Paso 5: Consigue la app
+
+1. En la página de GitHub de este proyecto, presiona el botón verde **Code** y elige **Download ZIP**.
+2. Haz clic derecho en el archivo descargado, elige **Extraer todo…** y pon la carpeta donde quieras (por ejemplo, en tu carpeta Música).
+
+### Paso 6: Abre la app
+
+Haz doble clic en **`songs download.pyw`**. Si Windows pregunta con qué programa abrirlo, elige **Python**.
+
+La app se abre en el idioma de Windows (español o inglés). El botón **English / Español** lo cambia cuando quieras.
+
+Cada vez que se abre, la app revisa que todo esté instalado:
+
+- Si falta un complemento de Python, muestra un mensaje con el comando del Paso 3.
+- Si falta ffmpeg o Deno, aparece en la app una línea roja que empieza con **PROBLEMA**, con el comando del Paso 2.
+
+---
+
+## 2. Inicio rápido
+
+1. Abre **`links.txt`** (junto a la app) con el Bloc de notas y pega enlaces de YouTube, **uno por línea**. Pueden ser canciones, listas de reproducción o ambas. Guárdalo.
+2. Abre la app y presiona **▶ Hacer todo**.
+3. Presiona **Abrir carpeta de música** para ver tus canciones.
+
+Para una sola canción rápida: pega su enlace en la app y presiona **Descargar**.
+
+---
+
+## 3. Cómo usar la app
+
+**Archivo de enlaces.** La app lee tus enlaces de `links.txt`, junto a la app. **Elegir…** te deja usar otro archivo `.txt`; **Predeterminado** vuelve a `links.txt`. La app recuerda tu elección.
+
+**Pega un enlace.** Pega un enlace y presiona **Descargar** (o Enter).
+- Con **"también recortar y agregar letras"** marcado, la canción recibe el tratamiento completo.
+- Sin marcar, solo se descarga.
+
+**Los cuatro botones principales:**
+
+- **Descargar lista**: descarga todos los enlaces del archivo de enlaces. Solo las canciones **nuevas**: todo lo ya descargado se omite, así que puedes usarlo tantas veces como quieras.
+- **Recortar silencio**: recorta el silencio de todas las canciones que aún no se han recortado.
+- **Agregar letras**: agrega la letra a todas las canciones que aún no la tienen.
+- **▶ Hacer todo**: los tres anteriores, uno tras otro.
+
+**Otros botones:**
+
+- **Abrir carpeta de música**: abre la carpeta con tus canciones.
+- **⚙ Opciones**: ver [Opciones](#4-opciones).
+- **English / Español**: cambia el idioma de toda la app. El botón muestra el idioma **al que** vas a cambiar.
+- **?**: ayuda breve, los comandos de instalación, un botón que copia el comando del Paso 3 y otro que abre este manual.
+
+**Mientras la app trabaja:**
+
+- **Total** muestra la tarea completa (por ejemplo, "enlace 2 de 5 · canción 7 de 31"). **Archivo** muestra la canción actual.
+- Los demás botones esperan a que termine. **Cancelar**, **?**, **Abrir carpeta de música** y el botón de idioma siguen funcionando.
+- **Cancelar** siempre se detiene en un **punto seguro**, así que ninguna canción queda dañada. Presiona el mismo botón más tarde y continúa donde se quedó.
+- Si cierras la ventana, la app pregunta si quieres cancelar y luego se cierra sola en el punto seguro.
+
+**Al terminar,** la línea de abajo dice:
+
+- **¡Completado!** Todo salió bien.
+- **Completado: 2 enlaces fallaron, 3 sin letra, 1 advertencia (ver registro).** Lee las líneas naranjas y rojas del registro.
+- **Cancelado. Vuelve a ejecutarlo para continuar donde se quedó.** Presionaste Cancelar.
+
+**El registro** (el interruptor "Mostrar registro") muestra lo que la app está haciendo, paso a paso: canciones guardadas (verde), advertencias (naranja) y errores (rojo). Las líneas grises vienen del propio programa de descarga y siempre están en inglés. Una copia de cada registro se guarda 7 días en `machinery\data\logs\`.
+
+---
+
+## 4. Opciones
+
+Presiona **⚙ Opciones**:
+
+- **Carpeta de música**: el nombre de la carpeta de tus canciones (está junto a la app). Si lo cambias, las canciones ya descargadas se quedan en la carpeta anterior; muévelas tú.
+- **Nombres de archivo**: "Artista - Canción" (el predeterminado) o solo "Canción".
+- **Pausa entre descargas**: una espera corta y al azar entre canciones (de 3 a 8 segundos de forma predeterminada), para que YouTube no te bloquee. Súbela si muchas descargas empiezan a fallar.
+- **Agregar los enlaces pegados al archivo de enlaces**: también guarda en `links.txt` cada enlace que pegues.
+- **Silencio por debajo de**: qué tan bajo debe ser un sonido para contar como silencio. El predeterminado, -50, es muy bajo. Usa -60 para conservar entradas y finales muy suaves. Usa -40 para quitar también el siseo o ruido de los extremos.
+- **Silencio a conservar**: cuánto silencio dejar antes y después de la música (0.1 y 0.5 segundos de forma predeterminada), para no cortar nunca la primera nota ni el final que se desvanece.
+- **Reemplazar las letras que ya existen**: buscar la letra otra vez incluso para las canciones que ya la tienen.
+- **Actualizar yt-dlp**: instala la versión más nueva del programa de descarga (el resultado sale en el registro). Después cierra y vuelve a abrir la app.
+- **Restaurar valores predeterminados**: deja todas las opciones como estaban al principio.
+
+---
+
+## 5. Listas de reproducción
+
+**Se guarda como una sola canción** (en `music\`):
+
+- un video normal: `youtube.com/watch?v=...`
+- una canción que abriste **dentro** de una lista o un Mix: `youtube.com/watch?v=...&list=...` (solo se descarga esa canción)
+- `youtu.be/...`, `youtube.com/shorts/...`, canciones de YouTube Music
+
+**Se guarda como lista** (todas las canciones, en `music\<nombre de la lista>\`):
+
+- la página de una lista: `youtube.com/playlist?list=...`
+- listas y álbumes de YouTube Music
+- un canal entero: `youtube.com/@Canal/videos` (cuidado, pueden ser muchísimas)
+
+Para obtener el enlace de una lista, abre la lista en sí (no una de sus canciones) o usa su botón **Compartir**. El registro muestra "(canción)" o "(LISTA)" junto a cada enlace.
+
+Es bueno saber:
+
+- Cada carpeta de lista está completa, aunque hayas descargado algunas de sus canciones por separado (esas canciones quedan dos veces, una en cada lugar).
+- Si dejas el enlace de una lista en `links.txt`, su carpeta se mantiene al día: las canciones que se agreguen a la lista en YouTube se descargan la próxima vez.
+- Un video privado o borrado no detiene el resto de la lista. La lista aparece como fallida, y la siguiente vez solo se vuelve a intentar lo que falta.
+- Para descargar una lista otra vez desde cero, borra su carpeta en `music\` y su archivo en `machinery\data\playlist_archives\`.
+- Si en YouTube le cambian el nombre a una lista, las canciones nuevas van a una carpeta con el nombre nuevo.
+
+---
+
+## 6. Cómo se nombran las canciones
+
+La app nombra cada canción **"Artista - Canción.mp3"**. Decide el nombre en este orden:
+
+1. **La información musical del propio YouTube.** Es el recuadro "Música" que aparece debajo de muchos videos oficiales, y todos los videos de los canales "Artista - Topic". Es la fuente más confiable.
+2. **El título del video**, dividido en " - " (un guion con espacios, para que nombres como "Jay-Z" queden enteros). Primero se quitan las palabras sobre el *video*: (Official Music Video), [HD], (Lyrics), (Video Oficial), (Letra)… Las palabras sobre la *canción* se quedan, como (Remastered 2009), (En Vivo) o "ft. Alguien".
+3. **Sin guion en el título:** el título es la canción y el nombre del canal es el artista.
+
+El mismo artista y título se guardan dentro del MP3, que es lo que muestran los teléfonos y los reproductores. La portada es la miniatura del video.
+
+Los caracteres que Windows no permite en los nombres de archivo se cambian por otros parecidos. Por ejemplo, "AC/DC" se vuelve "AC⧸DC" en el nombre del archivo, mientras que el artista guardado dentro del MP3 sigue siendo "AC/DC".
+
+**Si ya hay una canción con el mismo nombre:**
+
+- Si es el **mismo video**, se omite. No se crea un duplicado.
+- Si es un **video distinto**, al nuevo se le agrega su código de video: "Canción [a1B2c3D4e5F].mp3". Nada se omite sin avisarte.
+
+**Límites:** los títulos escritos "Canción - Artista" o "Canción | Artista" no se pueden distinguir automáticamente. La línea **"Guardado: ..."** del registro muestra cada nombre; corrige los equivocados como se explica en [Corregir un nombre equivocado](#9-corregir-un-nombre-equivocado).
+
+---
+
+## 7. Recortar el silencio
+
+Para cada canción que aún no se ha recortado, la app:
+
+1. Escucha la canción y encuentra dónde empieza y termina de verdad la música. Todo lo que sea más bajo que la opción **"Silencio por debajo de"** cuenta como silencio.
+2. Recorta el silencio de antes y de después, dejando un pequeño margen (la opción **"Silencio a conservar"**).
+3. Recorta **sin volver a convertir la canción**, así que no se pierde calidad. El nombre, la portada y la letra se conservan.
+4. Marca la canción como recortada, así que la próxima vez se omite al instante. Las canciones casi sin silencio (menos de un cuarto de segundo) se dejan como están, y también se marcan.
+
+Solo quita **silencio**: las introducciones habladas, los aplausos o el final de un videoclip se quedan.
+
+Una advertencia que dice **"sin sonido por encima de ..."** suele significar una descarga dañada. Ver [Cuando algo sale mal](#10-cuando-algo-sale-mal).
+
+---
+
+## 8. Letras
+
+Las letras vienen de **LRCLIB** (lrclib.net), una base de datos de letras gratuita. No necesitas cuenta.
+
+Para cada canción sin letra, la app busca:
+
+1. el mismo artista y título, con la misma duración (2 segundos más o menos);
+2. el mismo artista y título, con cualquier duración (los videoclips suelen durar más que la versión del álbum, pero la letra es la misma);
+3. una búsqueda, aceptada solo si el artista **y** el título coinciden de verdad.
+
+Cada búsqueda también se intenta con nombres más sencillos. Por ejemplo, "Canción (Rock Cover by Una Banda)" se vuelve "Canción", "Canción ft. Alguien" se vuelve "Canción", y "Artista A, Artista B" se vuelve "Artista A". El registro muestra con qué coincidió cada canción, así que es fácil notar una coincidencia equivocada.
+
+La letra se guarda dentro del MP3 como texto simple, donde la buscan Musicolet, Poweramp, foobar2000, iTunes y la mayoría de los reproductores. Las canciones instrumentales reciben el texto "[Instrumental]" para no buscarlas otra vez. **Para ver las letras en tu teléfono, vuelve a copiar las canciones** y deja que el reproductor las revise.
+
+Las canciones sin letra aparecen en `machinery\data\lyrics_not_found.txt`. Qué puedes hacer:
+
+- **El nombre está mal:** corrígelo (ver [Corregir un nombre equivocado](#9-corregir-un-nombre-equivocado)) y vuelve a presionar **Agregar letras**.
+- **Es un cover de un intérprete que LRCLIB no conoce:** dile a la app que la busque como la canción original. Abre `machinery\corrections.py` con el Bloc de notas y agrega una línea a `LYRICS_LOOKUP_AS`, siguiendo el ejemplo que está escrito ahí.
+- **Las parodias, las canciones muy poco conocidas o los títulos guardados en otro alfabeto** pueden simplemente no estar en LRCLIB. La mayoría de los reproductores (Musicolet también) permiten agregar la letra a mano.
+
+Una línea roja que dice **"ERROR al contactar LRCLIB"** significa un problema de red. No se escribe nada y la canción se vuelve a intentar la próxima vez.
+
+---
+
+## 9. Corregir un nombre equivocado
+
+1. Abre `machinery\corrections.py` con el Bloc de notas. Cerca del inicio, entre `NAME_FIXES = {` y `}`, agrega una entrada por canción, así:
+
+   ```
+   "Nombre actual exactamente como está.mp3":
+       ("Artista - Título.mp3", "Artista", "Título"),
+   ```
+
+   Copia el nombre actual desde el Explorador de archivos (selecciona el archivo, presiona **F2** y luego **Ctrl+C**) para que coincida exactamente. Los nombres de archivo no pueden contener `\ / : * ? " < > |`; el artista y el título sí. Guarda el archivo.
+
+2. Abre PowerShell **en la carpeta de la app**. En el Explorador de archivos, abre la carpeta, haz clic en la barra de direcciones, escribe `powershell` y presiona **Enter**. Luego ejecuta:
+
+   ```
+   python -m machinery fix-names
+   ```
+
+3. Te muestra lo que va a hacer y no cambia nada hasta que escribas **s** (o **y**) y presiones Enter.
+
+Es bueno saber:
+
+- Encuentra la canción en `music\` y en todas las carpetas de listas.
+- Cambia el nombre del archivo, y el artista y título guardados dentro del MP3. El sonido, la portada, la letra y todo lo demás se quedan igual.
+- También sirve para corregir mayúsculas, para que todas las canciones de una banda muestren el mismo nombre. Si no, los reproductores pueden mostrar "La Banda" y "La banda" como dos artistas distintos.
+- Para cambiar solo el artista y el título dentro del MP3, usa el mismo nombre de archivo en los dos lados.
+- Las entradas ya aplicadas pueden quedarse en la lista. Aparecen como "ya corregido".
+
+Después de corregir nombres, presiona **Agregar letras**: las canciones cuya letra no se encontró con el nombre equivocado tienen otra oportunidad.
+
+---
+
+## 10. Cuando algo sale mal
+
+**La app dice que falta un complemento de Python.**
+Ejecuta el comando del [Paso 3](#paso-3-instala-los-complementos-de-python):
+`python -m pip install -U "yt-dlp[default]" mutagen numpy sv-ttk`
+
+**PowerShell dice que "python" no se reconoce.**
+Instala Python ([Paso 1](#paso-1-instala-python)) y luego cierra PowerShell y ábrelo de nuevo. Si sigue fallando, abre **Python Install Manager** desde el menú Inicio y acepta sus sugerencias, o escribe `py` en lugar de `python`.
+
+**Una línea roja dice "PROBLEMA: No se encontró ffmpeg" o "No se encontró deno".**
+Instálalo con su comando del [Paso 2](#paso-2-instala-dos-programas-de-apoyo) y luego cierra y vuelve a abrir la app.
+
+**Advertencias que dicen "Signature solving failed" o "n challenge solving failed".**
+No las ignores: significan que YouTube cambió algo y las canciones pueden descargarse con **peor calidad**, muy lento o no descargarse.
+1. Presiona **⚙ Opciones → Actualizar yt-dlp** y luego cierra y vuelve a abrir la app.
+2. Revisa que Deno esté al día: `deno --version` debe mostrar 2.3.0 o más nuevo (actualízalo con `winget upgrade --id DenoLand.Deno -e`).
+3. Vuelve a descargar las canciones afectadas (siguiente problema). En el registro de esa ejecución, una línea como `[info] <código>: Downloading 1 format(s): 251` indica la calidad: **251** o **140** es lo normal; cualquier otro número es peor.
+
+**Descargar una canción otra vez** (mala calidad, dañada o recortada de más):
+1. Borra la canción de `music\`.
+2. Abre `machinery\data\downloaded.txt` con el Bloc de notas y borra la línea con su código de video (`youtube <código>`). Si venía de una lista, la línea está en el archivo de esa lista dentro de `machinery\data\playlist_archives\`.
+3. Descárgala otra vez: pega su enlace o presiona **Descargar lista**.
+
+**Muchas descargas fallan a la vez** ("Sign in to confirm you're not a bot", "HTTP Error 403", "Requested format is not available").
+Primero presiona **⚙ Opciones → Actualizar yt-dlp**. Si sigue pasando, espera un rato y alarga la pausa entre descargas. Volver a ejecutar una tarea siempre es seguro.
+
+**Un enlace sigue fallando.**
+Normalmente el video es privado, fue borrado, tiene restricción de edad o está bloqueado en tu país.
+
+**Una canción tiene un nombre equivocado.**
+Ver [Corregir un nombre equivocado](#9-corregir-un-nombre-equivocado).
+
+**El recorte dejó siseo o ruido en los extremos.**
+En Opciones, pon "Silencio por debajo de" en -40. Luego, en PowerShell en la carpeta de la app, vuelve a recortar esa canción:
+`python -m machinery trim --redo --input "music\Artista - Canción.mp3"`
+
+**El recorte cortó parte de una entrada o un final suaves.**
+En Opciones, pon "Silencio por debajo de" en -60 y conserva 1.0 segundo después. Luego vuelve a descargar esa canción (ver arriba).
+
+**La ventana no se abre o se cierra de inmediato.**
+Abre PowerShell en la carpeta de la app y ejecuta `python "songs download.pyw"`: ahí aparece cualquier mensaje de error. Los archivos de `machinery\data\logs\` también muestran qué hicieron las últimas tareas.
+
+---
+
+## 11. Para usuarios avanzados: la línea de comandos
+
+Todo lo que hacen los botones también se puede ejecutar desde PowerShell, por ejemplo para automatizarlo. Los comandos usan las mismas opciones e idioma que la app. Abre PowerShell **en la carpeta de la app** (la que tiene `songs download.pyw`):
+
+```
+python -m machinery download        igual que "Descargar lista"
+python -m machinery trim            igual que "Recortar silencio"
+python -m machinery lyrics          igual que "Agregar letras"
+python -m machinery fix-names       ver "Corregir un nombre equivocado"
+```
+
+Opciones extra:
+
+```
+python -m machinery trim --dry-run
+    solo muestra lo que haría; no cambia nada
+python -m machinery trim --threshold -40 --keep-before 0.1 --keep-after 1.0
+    otros ajustes de recorte, solo para esta vez
+python -m machinery trim --redo
+    vuelve a recortar las canciones ya recortadas
+python -m machinery trim --input "music\Artista - Canción.mp3"
+    una canción (o una carpeta)
+python -m machinery trim --input "D:\Canciones" --output "D:\Canciones recortadas"
+    cualquier carpeta, guardando las copias recortadas en otro lugar
+python -m machinery lyrics --dry-run
+    solo busca e informa
+python -m machinery lyrics --input "music\Artista - Canción.mp3" --redo
+    reemplaza la letra de UNA canción (si no encuentra nada, se conserva la anterior)
+```
+
+Agrega `--help` a cualquier comando para ver todas sus opciones.
+
+---
+
+## 12. Qué hay en la carpeta
+
+```
+songs download.pyw   la app: haz doble clic en ella
+LEEME.md             este manual
+README.md            este manual en inglés
+LICENSE              la licencia (ver "Acerca de")
+links.txt            tus enlaces, uno por línea (se crea la primera vez)
+music\               tus canciones; cada lista tiene su propia carpeta
+machinery\           todo lo que la app necesita para funcionar
+```
+
+Nunca necesitas abrir `machinery`, pero no la borres. Dentro hay:
+
+- **`data\`** guarda tus ajustes y registros. Se crea sola y es personal:
+  - `settings.json`: tus opciones y tu idioma;
+  - `downloaded.txt` y `playlist_archives\`: qué canciones ya se descargaron. **Consérvalos:** gracias a ellos la app omite lo que ya está hecho;
+  - `failed.txt`: enlaces que fallaron en el último "Descargar lista";
+  - `lyrics_not_found.txt`: canciones sin letra tras la última búsqueda;
+  - `logs\`: un registro por tarea, se borran a los 7 días;
+  - `temp\`: archivos de trabajo durante la descarga (normalmente vacía).
+- **`corrections.py`** guarda tus correcciones hechas a mano (secciones 8 y 9).
+- **El resto** es el programa en sí (`core\` descarga, recorta y busca letras; `gui\` es la ventana; `cli\` es la línea de comandos; `i18n\` guarda los textos en los dos idiomas).
+
+*Para desarrolladores: cada carpeta y archivo dentro de `machinery` empieza con una explicación breve de lo que hace. `machinery\__init__.py` es el resumen general.*
+
+---
+
+## 13. Acerca de
+
+**Úsala con responsabilidad.** Los Términos de Servicio de YouTube solo permiten descargar con las funciones del propio YouTube. Descargar tus propios videos o música con licencia libre está bien; para todo lo demás, tú eres responsable de cómo usas este programa.
+
+**Hecha con** [yt-dlp](https://github.com/yt-dlp/yt-dlp) (descarga), [ffmpeg](https://ffmpeg.org) y [Deno](https://deno.com) (programas de apoyo), [mutagen](https://github.com/quodlibet/mutagen) (información de las canciones), [numpy](https://numpy.org) (detección del silencio), [Sun Valley ttk theme](https://github.com/rdbende/Sun-Valley-ttk-theme) (el aspecto de la ventana), y letras de [LRCLIB](https://lrclib.net).
+
+**Licencia.** Este programa es software libre bajo la Licencia Pública General Affero de GNU v3. Ver [LICENSE](LICENSE).
