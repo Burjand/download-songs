@@ -6,6 +6,8 @@ window uses Tkinter's plain style and everything still works.
 """
 
 import os
+import time
+import tkinter
 
 try:
     import sv_ttk  # Windows 11 ("Sun Valley") look
@@ -30,9 +32,24 @@ def windows_dark_mode() -> bool:
         return False
 
 
-def apply_theme(dark: bool) -> None:
-    if sv_ttk:
-        sv_ttk.set_theme("dark" if dark else "light")
+def apply_theme(dark: bool) -> bool:
+    """Use the Windows 11 look, if sv-ttk is installed. True if it worked.
+
+    Reading sv-ttk's theme files can fail for a moment (it happened once on
+    GitHub's test machines, with the file in place): then it tries once more,
+    and if that fails too, the window keeps Tkinter's plain look. The window
+    must open either way; ACCENT_BUTTON and SWITCH then fall back to the plain
+    button and checkbox by themselves."""
+    if not sv_ttk:
+        return False
+    for attempt in range(2):
+        try:
+            sv_ttk.set_theme("dark" if dark else "light")
+            return True
+        except tkinter.TclError:
+            if attempt == 0:
+                time.sleep(0.5)
+    return False
 
 
 class Palette:

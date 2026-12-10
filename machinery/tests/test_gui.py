@@ -55,6 +55,47 @@ def test_the_window_opens_in_english(root):
     assert app.lang_btn.cget("text") == "Español"
 
 
+class BrokenTheme:
+    """A stand-in for sv_ttk whose theme file can't be read (as happened once on GitHub)."""
+    def __init__(self, failures):
+        self.failures, self.calls = failures, []
+
+    def set_theme(self, name):
+        self.calls.append(name)
+        if len(self.calls) <= self.failures:
+            raise tk.TclError('couldn\'t read file "sv.tcl": no such file or directory')
+
+
+@pytest.fixture
+def broken_theme(monkeypatch):
+    from machinery.gui import app as app_module
+    from machinery.gui import theme
+
+    def install(failures):
+        fake = BrokenTheme(failures)
+        monkeypatch.setattr(theme, "sv_ttk", fake)
+        monkeypatch.setattr(app_module, "sv_ttk", fake)   # (installed, just unreadable)
+        monkeypatch.setattr(theme.time, "sleep", lambda seconds: None)
+        return fake
+    return install
+
+
+def test_a_theme_that_fails_once_is_tried_again(broken_theme):
+    from machinery.gui.theme import apply_theme
+    fake = broken_theme(failures=1)
+    assert apply_theme(dark=True) is True
+    assert fake.calls == ["dark", "dark"]
+
+
+def test_the_window_opens_even_if_the_theme_cant_be_read(root, broken_theme):
+    fake = broken_theme(failures=99)
+    app = make_app(root)
+    root.update()
+    assert len(fake.calls) == 2                       # tried twice, then gave up
+    assert app.btn_all.winfo_class() == "TButton"      # the "Accent" style falls back to the plain button
+    assert "couldn't be loaded" in log_text(app)
+
+
 def test_first_start_creates_the_links_file(root, app_dirs):
     make_app(root)
     assert (app_dirs / "links.txt").read_text(encoding="utf-8").startswith("#")

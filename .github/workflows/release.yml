@@ -5,6 +5,8 @@
 #   Try out: Actions → Release → "Run workflow" builds both files without
 #            publishing anything; download them from the run's page.
 name: Release
+# The title of each run in the Actions list:
+run-name: ${{ github.event_name == 'workflow_dispatch' && 'Test build (not published)' || format('Release {0}', github.ref_name) }}
 
 on:
   push:

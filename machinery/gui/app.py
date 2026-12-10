@@ -72,7 +72,7 @@ class App:
             root.iconphoto(True, self.icon)
         except tk.TclError:
             pass
-        apply_theme(self.palette.dark)
+        self.themed = apply_theme(self.palette.dark)
         self.bold = tkfont.nametofont("TkDefaultFont").copy()
         self.bold.configure(weight="bold")
         self.title_font = tkfont.nametofont("TkDefaultFont").copy()
@@ -298,6 +298,9 @@ class App:
         if sv_ttk is None:
             self.log(T("The Windows 11 look needs sv-ttk:  {command}",
                        command="python -m pip install sv-ttk"), "warning")
+        elif not self.themed:
+            self.log(T("The Windows 11 look couldn't be loaded this time; the window uses the plain "
+                       "look. Close and reopen the app to try again."), "warning")
         for problem in program_problems():
             self.log(T("PROBLEM: ") + problem, "error")
         for problem in self.settings_problems:

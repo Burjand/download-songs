@@ -58,6 +58,10 @@ ES = {
     "Deleted {n} log file older than {days} days.": "Se borró {n} registro de más de {days} días.",
     "Deleted {n} log files older than {days} days.": "Se borraron {n} registros de más de {days} días.",
     "The Windows 11 look needs sv-ttk:  {command}": "El aspecto de Windows 11 necesita sv-ttk:  {command}",
+    "The Windows 11 look couldn't be loaded this time; the window uses the plain look. "
+    "Close and reopen the app to try again.":
+        "Esta vez no se pudo cargar el aspecto de Windows 11; la ventana usa el aspecto sencillo. "
+        "Cierra y vuelve a abrir la app para intentarlo de nuevo.",
     "PROBLEM: ": "PROBLEMA: ",
     "# Paste one YouTube link per line (songs or playlists).\n"
     "# Or search by name: start the line with ?   for example:\n"
