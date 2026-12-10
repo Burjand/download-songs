@@ -199,3 +199,32 @@ def test_check_reports_and_squares_covers(make_mp3, make_picture, music, capsys)
     assert cover_state(read_tags(song)) != SQUARE  # only a report
     assert run(["check", "--square-covers"]) == 0
     assert cover_state(read_tags(song)) == SQUARE
+
+
+def test_the_command_line_uses_the_bundled_programs(tmp_path, monkeypatch, capsys):
+    """In the installed version, ffmpeg and Deno come with the app (paths.PROGRAMS_DIR)."""
+    import os
+    monkeypatch.setattr(paths, "PROGRAMS_DIR", tmp_path)
+    monkeypatch.setenv("PATH", "/usual/place")
+    run(["--help"])
+    assert os.environ["PATH"].split(os.pathsep)[0] == str(tmp_path)
+
+
+def test_version_flag(capsys):
+    from machinery import __version__
+    assert run(["--version"]) == 0
+    assert capsys.readouterr().out.strip() == f"Songs download {__version__}"
+
+
+def test_download_without_internet_says_so(online, capsys, app_dirs):
+    (app_dirs / "links.txt").write_text("https://youtu.be/aaa\n", encoding="utf-8")
+    online.up = False
+    assert run(["download"]) == 1
+    assert "No internet connection" in capsys.readouterr().err
+
+
+def test_lyrics_without_internet_says_so(online, capsys, music):
+    online.up = False
+    assert run(["lyrics"]) == 1
+    assert online.asked == ["lrclib.net"]   # the lyrics site, not YouTube
+    assert "lrclib.net" in capsys.readouterr().err

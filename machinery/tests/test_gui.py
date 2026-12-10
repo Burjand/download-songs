@@ -442,3 +442,127 @@ def test_a_maximized_window_can_be_restored_and_remembered(root):
     root.update()
     saved = placement.current(root, settings)
     assert set(saved) == {"window_geometry", "window_maximized"}
+
+
+@pytest.mark.parametrize("installed", [False, True])
+def test_help_offers_the_pip_command_only_in_the_zip_version(root, monkeypatch, installed):
+    from machinery.gui.help_window import HelpWindow
+    from machinery.gui.theme import Palette
+    monkeypatch.setattr(paths, "INSTALLED", installed)
+    window = HelpWindow(root, Palette(False))
+    root.update()
+    assert bool(window.copy_btn.winfo_ismapped()) is not installed
+
+
+@pytest.fixture
+def missing_then_installed(monkeypatch):
+    """yt-dlp is missing until install_packages() "downloads" it."""
+    from machinery.gui import startup
+    state = {"installed": False, "downloads": 0}
+    monkeypatch.setattr(startup, "missing_required",
+                        lambda: [] if state["installed"] else [("yt_dlp", '"yt-dlp[default]"', "x")])
+
+    def install():
+        state["downloads"] += 1
+        state["installed"] = True
+        return True
+    monkeypatch.setattr(startup, "install_packages", install)
+    return state
+
+
+@pytest.fixture
+def dialogs(monkeypatch):
+    """Answers every dialog of startup.py (yes to questions) and records them,
+    so a wrong path fails the test instead of waiting for a click forever."""
+    import tkinter.messagebox as mb
+    asked = []
+    monkeypatch.setattr(mb, "askyesno", lambda title, text: asked.append(("ask", text)) or True)
+    monkeypatch.setattr(mb, "showerror", lambda title, text: asked.append(("error", text)))
+    return asked
+
+
+def test_installed_version_offers_to_download_missing_parts(monkeypatch, missing_then_installed, dialogs):
+    from machinery.gui import startup
+    monkeypatch.setattr(paths, "INSTALLED", True)
+    try:
+        assert startup._required_packages_installed() is True
+    except tk.TclError:
+        pytest.skip("no screen available")
+    assert [kind for kind, _ in dialogs] == ["ask"] and missing_then_installed["downloads"] == 1
+
+
+def test_zip_version_shows_the_pip_command_instead(monkeypatch, missing_then_installed, dialogs):
+    from machinery.gui import startup
+    monkeypatch.setattr(paths, "INSTALLED", False)
+    try:
+        assert startup._required_packages_installed() is False
+    except tk.TclError:
+        pytest.skip("no screen available")
+    [(kind, text)] = dialogs
+    assert kind == "error" and "pip install" in text and missing_then_installed["downloads"] == 0
+
+
+# --- no internet --------------------------------------------------------------------------------
+@pytest.fixture
+def warnings_shown(monkeypatch):
+    from machinery.gui import app as app_module
+    shown = []
+    monkeypatch.setattr(app_module.messagebox, "showwarning", lambda title, text: shown.append(text))
+    return shown
+
+
+def test_without_internet_a_download_explains_instead_of_starting(root, app_dirs, online, fake_download,
+                                                                   warnings_shown):
+    (app_dirs / "links.txt").write_text("https://youtu.be/aaa\n", encoding="utf-8")
+    online.up = False
+    app = make_app(root)
+    app.download_list()
+    assert not app.runner.busy and fake_download == []
+    assert "No internet connection" in warnings_shown[0] and "www.youtube.com" in warnings_shown[0]
+    assert "No internet connection" in log_text(app)
+
+
+def test_without_internet_the_pasted_link_stays_in_the_box(root, online, fake_download, warnings_shown):
+    online.up = False
+    app = make_app(root)
+    app.url_entry.set_value("https://youtu.be/abc")
+    app.download_pasted()
+    assert app.url_entry.value() == "https://youtu.be/abc" and fake_download == []
+
+
+def test_tasks_on_your_own_songs_work_without_internet(root, music, online, warnings_shown):
+    online.up = False
+    app = make_app(root)
+    app.trim()
+    pump(root, lambda: not app.runner.busy)
+    assert warnings_shown == [] and app.status_var.get() == "Complete!"
+
+
+def test_each_internet_task_checks_its_own_site(root, music, online, monkeypatch, warnings_shown):
+    from machinery import core
+    monkeypatch.setattr(core, "add_lyrics", lambda *a, **k: None)
+    monkeypatch.setattr(core, "update_ytdlp", lambda rep: True)
+    app = make_app(root)
+    online.asked.clear()
+    app.lyrics()
+    pump(root, lambda: not app.runner.busy)
+    app.update_ytdlp()
+    pump(root, lambda: not app.runner.busy)
+    assert online.asked[0] == "lrclib.net" and "pypi.org" in online.asked
+
+
+def test_a_connection_lost_during_the_task_is_explained(root, app_dirs, online, monkeypatch):
+    from machinery import core
+    (app_dirs / "links.txt").write_text("https://youtu.be/aaa\n", encoding="utf-8")
+
+    def download(links, settings, rep, cancel, summary, **kw):
+        online.up = False                       # the Wi-Fi goes away mid-task...
+        summary.failed_links.extend(links)      # ...so the download fails
+        return summary
+
+    monkeypatch.setattr(core, "download", download)
+    app = make_app(root)
+    app.download_list()
+    pump(root, lambda: not app.runner.busy)
+    assert "internet connection lost" in app.status_var.get()
+    assert "connection was lost during the task" in log_text(app)

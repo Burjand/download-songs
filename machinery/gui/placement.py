@@ -34,7 +34,7 @@ def fits(geometry: str, area: tuple[int, int, int, int]) -> bool:
     place = parse(geometry)
     if place is None:
         return False
-    width, height, left, top = place
+    width, _, left, top = place          # the height doesn't matter: only the title bar must show
     a_left, a_top, a_width, a_height = area
     visible = min(left + width, a_left + a_width) - max(left, a_left)
     return visible >= min(REACHABLE, width) and a_top <= top <= a_top + a_height - 40

@@ -40,15 +40,15 @@ def test_holds_video_reads_the_address_yt_dlp_stores(make_mp3, tmp_path):
     from mutagen.id3 import COMM, TXXX
     song = make_mp3(tmp_path / "s.mp3", sound=1)
     tags = read_tags(song)
-    tags.add(TXXX(encoding=3, desc="purl", text="https://www.youtube.com/watch?v=a1B2c3D4e5F"))
+    tags.add(TXXX(encoding=3, desc="purl", text="https://www.youtube.com/watch?v=test-video-id"))
     tags.save(song, v2_version=3)
-    assert holds_video(song, {"id": "a1B2c3D4e5F", "webpage_url": "https://www.youtube.com/watch?v=a1B2c3D4e5F"})
+    assert holds_video(song, {"id": "test-video-id", "webpage_url": "https://www.youtube.com/watch?v=test-video-id"})
     assert not holds_video(song, {"id": "zzzzzzzzzzz", "webpage_url": "https://www.youtube.com/watch?v=zzz"})
     other = make_mp3(tmp_path / "o.mp3", sound=1)
     tags = read_tags(other)
-    tags.add(COMM(encoding=3, lang="eng", desc="", text="https://youtu.be/a1B2c3D4e5F"))
+    tags.add(COMM(encoding=3, lang="eng", desc="", text="https://youtu.be/test-video-id"))
     tags.save(other, v2_version=3)
-    assert holds_video(other, {"id": "a1B2c3D4e5F"})
+    assert holds_video(other, {"id": "test-video-id"})
 
 
 def test_holds_video_on_a_broken_file(tmp_path):

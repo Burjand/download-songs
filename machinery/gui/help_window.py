@@ -45,7 +45,8 @@ class HelpWindow(tk.Toplevel):
         self.readme_btn = ttk.Button(b, command=self._open_manual)
         self.readme_btn.pack(side="right", padx=6)
         self.copy_btn = ttk.Button(b, command=self._copy)
-        self.copy_btn.pack(side="left")
+        if not paths.INSTALLED:  # the installed version has nothing to install by hand
+            self.copy_btn.pack(side="left")
         self.copied = ttk.Label(b, text="")
         self.copied.pack(side="left", padx=(8, 0))
         self.fill()
@@ -67,7 +68,7 @@ class HelpWindow(tk.Toplevel):
         if manual.exists():
             open_document(manual)
         else:
-            open_folder(paths.ROOT)
+            open_folder(paths.APP_DIR)
 
     def _copy(self):
         self.clipboard_clear()

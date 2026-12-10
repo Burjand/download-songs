@@ -11,6 +11,7 @@ and the line is then replaced by the link it found.
 
 import sys
 
+from .. import network
 from ..i18n import N, T
 from ..requirements import program_problems
 from ..settings import links_path
@@ -29,6 +30,10 @@ def run(args, settings: dict) -> int:
     from .. import core
     for problem in program_problems():
         print(T("PROBLEM: ") + problem)
+    if not network.reachable(network.YOUTUBE):
+        print(T("No internet connection: can't reach {site}. Check the connection and try again.",
+                site=network.YOUTUBE), file=sys.stderr)
+        return 1
     path = links_path(settings)
     if args.retry_failed:
         links = core.failed_links()

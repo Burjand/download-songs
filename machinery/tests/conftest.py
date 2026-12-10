@@ -19,7 +19,6 @@ from machinery import i18n, paths
 from machinery.processes import run_quiet
 
 HAS_FFMPEG = shutil.which("ffmpeg") is not None
-needs_ffmpeg = pytest.mark.skipif(not HAS_FFMPEG, reason="ffmpeg is not installed")
 
 REAL_PACKAGE = paths.PACKAGE  # the real machinery folder, to check nothing points into it
 
@@ -55,6 +54,23 @@ def app_dirs(tmp_path, monkeypatch):
     i18n.set_language("en")
     yield root
     i18n.set_language("en")
+
+
+@pytest.fixture(autouse=True)
+def online(monkeypatch):
+    """Tests never check the real internet connection: it counts as there.
+    A test can set online.up = False to try the "no internet" messages."""
+    from machinery import network
+
+    class Connection:
+        up = True
+        asked: list[str] = []
+
+    connection = Connection()
+    connection.asked = []
+    monkeypatch.setattr(network, "reachable",
+                        lambda host, **kw: connection.asked.append(host) or connection.up)
+    return connection
 
 
 @pytest.fixture

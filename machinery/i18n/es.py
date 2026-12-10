@@ -53,8 +53,8 @@ ES = {
     "Cancel": "Cancelar",
     "Open music folder": "Abrir carpeta de música",
     "Language: English": "Idioma: español",
-    "Ready · yt-dlp {version} · songs go to {folder}\\":
-        "Listo · yt-dlp {version} · las canciones van a {folder}\\",
+    "Ready · version {app_version} · yt-dlp {version} · songs go to {folder}":
+        "Listo · versión {app_version} · yt-dlp {version} · las canciones van a {folder}",
     "Deleted {n} log file older than {days} days.": "Se borró {n} registro de más de {days} días.",
     "Deleted {n} log files older than {days} days.": "Se borraron {n} registros de más de {days} días.",
     "The Windows 11 look needs sv-ttk:  {command}": "El aspecto de Windows 11 necesita sv-ttk:  {command}",
@@ -454,4 +454,27 @@ ES = {
     "Select all": "Seleccionar todo",
     '"{key}" must be a window size and position like "820x700+100+50".':
         '"{key}" debe ser un tamaño y una posición de ventana como "820x700+100+50".',
+
+    # --- installed version: parts downloaded at first start ---------------------
+    "Some parts the app needs are missing:\n\n{names}\n\nDownload them now from the internet? (about a minute)":
+        "Faltan algunas partes que la app necesita:\n\n{names}\n\n¿Descargarlas ahora de internet? (cerca de un minuto)",
+    "Downloading the parts the app needs…": "Descargando las partes que la app necesita…",
+    "The download didn't work. Check the internet connection and open the app again.":
+        "La descarga no funcionó. Revisa la conexión a internet y vuelve a abrir la app.",
+
+    # --- no internet (network.py) ---
+    "No internet connection (can't reach {site}).": "No hay conexión a internet (no se puede llegar a {site}).",
+    "No internet connection.\n\nThe app needs the internet to download songs, lyrics and updates, "
+    "and it can't reach {site} right now.\n\nCheck that the computer is connected (Wi-Fi or cable) "
+    "and try again.":
+        "No hay conexión a internet.\n\nLa app necesita internet para descargar canciones, letras y "
+        "actualizaciones, y ahora no puede llegar a {site}.\n\nRevisa que la computadora esté "
+        "conectada (Wi-Fi o cable) e inténtalo de nuevo.",
+    "The internet connection was lost during the task. When it's back, run the task again: "
+    "it continues where it stopped.":
+        "Se perdió la conexión a internet durante la tarea. Cuando vuelva, ejecuta la tarea otra "
+        "vez: sigue donde se quedó.",
+    "internet connection lost": "se perdió la conexión a internet",
+    "No internet connection: can't reach {site}. Check the connection and try again.":
+        "No hay conexión a internet: no se puede llegar a {site}. Revisa la conexión e inténtalo de nuevo.",
 }

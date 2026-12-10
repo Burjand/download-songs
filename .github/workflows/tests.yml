@@ -1,0 +1,39 @@
+# Runs every test on GitHub's Windows machines, for every push and pull
+# request. A red ✗ next to a commit on GitHub means something broke.
+name: Tests
+
+on:
+  push:
+    branches: ["**"]        # all branches (tags are tested by the release workflow)
+  pull_request:
+  workflow_call:            # the release workflow runs these first
+
+jobs:
+  tests:
+    name: Python ${{ matrix.python }} on Windows
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install ffmpeg (the tests make and cut real MP3s)
+        uses: FedericoCarboni/setup-ffmpeg@v3
+        with:
+          ffmpeg-version: release
+          github-token: ${{ github.token }}
+
+      - name: Install the app's packages and the test tools
+        run: python -m pip install -U -r requirements.txt pytest pyflakes
+
+      - name: Look for mistakes (pyflakes)
+        run: python -m pyflakes machinery tools
+
+      - name: Run the tests
+        run: python -m pytest machinery -ra

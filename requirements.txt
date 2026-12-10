@@ -1,0 +1,7 @@
+# What the app needs from PyPI (the same list as machinery/requirements.py).
+# Install or update them all, from this folder:
+#     python -m pip install -U -r requirements.txt
+yt-dlp[default]
+mutagen
+numpy
+sv-ttk

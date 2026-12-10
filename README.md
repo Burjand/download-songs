@@ -15,7 +15,9 @@ What it does for you:
 - **Checks your library**: what's missing, and songs you have twice.
 - Works in **English and Spanish**.
 
-It runs on Windows 10 and 11.
+It runs on Windows 10 and 11. It needs an **internet connection** to download songs and lyrics; cutting the silence, evening the volume and checking your library work without it.
+
+> **Use it responsibly.** Only download what you have the right to keep, such as your own videos or music with a free licence. YouTube's terms only allow downloading through YouTube's own features; how you use this program is your responsibility. See [About](#16-about).
 
 ## Contents
 
@@ -40,11 +42,37 @@ It runs on Windows 10 and 11.
 
 ## 1. Install (once)
 
-You need four things. It takes about 10 minutes and everything is free.
+There are two ways. Both are free and give you the same app.
+
+- **The installer** (easiest): one file that includes everything. Choose this if you're not sure.
+- **The ZIP**: for people who already use Python, or want to see and change how the app works.
+
+Both need an internet connection while installing.
+
+### Option A: the installer (recommended)
+
+1. Go to this project's **[Releases page](https://github.com/Burjand/download-songs/releases/latest)** and download **`Songs-download-setup-<version>.exe`**.
+2. Open it. Windows may show **"Windows protected your PC"**, because the app is new and not signed with a paid certificate. Press **More info**, then **Run anyway**.
+3. Follow the steps. One of them asks **where your songs should go**: by default, a **Songs download** folder in your Music folder. Your `links.txt` goes there too.
+4. At the end it downloads yt-dlp and the other parts the app needs from PyPI, the official Python package site (about a minute: keep the internet connected). If that fails, the app offers to download them the first time it opens.
+5. Done: open **Songs download** from the Start menu.
+
+It installs only for your Windows user, and doesn't need administrator rights. Python, ffmpeg and Deno come inside it; nothing else on your computer changes. To update, download and run the newest installer: your songs, links and settings stay. To uninstall, use **Windows Settings → Apps**; your songs, `links.txt` and settings are kept.
+
+### Option B: the ZIP, with your own Python
+
+The ZIP contains **everything the app needs except Python and its add-ons** (a few Python packages, installed with one command). The two helper programs, **ffmpeg** and **Deno**, are already inside it. It takes about 5 minutes.
 
 **Before you start: how to open PowerShell.** Some steps ask you to type a command in PowerShell, Windows' command window. Press the **Windows key**, type `powershell` and press **Enter**. To run a command, type it (or paste it with a right-click) and press **Enter**.
 
-### Step 1: Install Python
+#### Step 1: Get the app
+
+1. On the **[Releases page](https://github.com/Burjand/download-songs/releases/latest)**, download **`Songs-download-<version>.zip`**.
+2. Right-click the downloaded file, choose **Extract All…**, and put the folder wherever you like (for example, in your Music folder).
+
+Use the file from the Releases page, not the green **Code → Download ZIP** button: that one gives only the code, without ffmpeg and Deno, and it may be unfinished (see [Using the code instead](#using-the-code-instead)).
+
+#### Step 2: Install Python
 
 Python is the language the app is written in.
 
@@ -59,60 +87,42 @@ Python is the language the app is written in.
 
 *Other ways to get it: the "Python install manager" from python.org/downloads, or this command in PowerShell: `winget install 9NQ7512CXL7T`*
 
-### Step 2: Install two helper programs
+#### Step 3: Install the Python add-ons
 
-In PowerShell, run these two lines, one at a time:
-
-```
-winget install --id Gyan.FFmpeg -e
-winget install --id DenoLand.Deno -e
-```
-
-- **ffmpeg** converts the songs to MP3 and cuts the silence.
-- **Deno** is needed to download from YouTube.
-
-### Step 3: Install the Python add-ons
-
-**Close PowerShell and open a new one** (so Windows finds the programs you just installed). Then run this line:
+**Close PowerShell and open a new one** (so Windows finds the Python you just installed). Then run this line:
 
 ```
 python -m pip install -U "yt-dlp[default]" mutagen numpy sv-ttk
 ```
 
-What they are, in case you're curious:
+When it finishes, it says `Successfully installed` and a list of names. What they are, in case you're curious:
 
 - **yt-dlp** downloads from YouTube.
 - **mutagen** writes the song's name, artist, lyrics and cover inside the MP3.
 - **numpy** measures the volume to find the silence.
 - **sv-ttk** gives the window its Windows 11 look (optional: without it the app looks plainer but works the same).
 
-### Step 4: Check that everything is there
-
-Run these three lines. Each one should show a version number, not an error:
-
-```
-python --version
-ffmpeg -version
-deno --version
-```
-
-Deno must be version 2.3.0 or newer.
-
-### Step 5: Get the app
-
-1. On this project's GitHub page, press the green **Code** button and choose **Download ZIP**.
-2. Right-click the downloaded file, choose **Extract All…**, and put the folder wherever you like (for example, in your Music folder).
-
-### Step 6: Open the app
+#### Step 4: Open the app
 
 Double-click **`songs download.pyw`**. If Windows asks which program to use, choose **Python**.
 
 The app opens in the language of Windows (English or Spanish). The **Español / English** button changes it at any time.
 
-Every time it opens, the app checks that everything is installed:
+Every time it opens, the app checks that everything is there:
 
 - If a Python add-on is missing, it shows a message with the command from Step 3.
-- If ffmpeg or Deno is missing, a red line starting with **PROBLEM** appears in the app, with the command from Step 2.
+- If ffmpeg or Deno is missing (the `bin` folder was deleted, or you use the code instead of the ZIP), a red line starting with **PROBLEM** appears in the app, with the command that installs it.
+
+#### Using the code instead
+
+The code (from the green **Code** button, or `git clone`) is the same app without the `bin` folder. To use it, follow Steps 2 to 4, and also install ffmpeg and Deno, one line at a time:
+
+```
+winget install --id Gyan.FFmpeg -e
+winget install --id DenoLand.Deno -e
+```
+
+Then close PowerShell, open a new one, and check them: `ffmpeg -version` and `deno --version` must show a version number (Deno 2.3.0 or newer).
 
 ---
 
@@ -123,6 +133,8 @@ Every time it opens, the app checks that everything is installed:
 3. Press **Open music folder** to see your songs.
 
 To get a single song quickly: paste its link (or type `? Artist - Song`) in the box at the top of the app and press **Download**.
+
+Keep the computer connected to the internet while it downloads. If there is no connection, the app says so and doesn't start (see [When something goes wrong](#13-when-something-goes-wrong)).
 
 ---
 
@@ -149,7 +161,7 @@ To get a single song quickly: paste its link (or type `? Artist - Song`) in the 
 - **Open music folder**: opens the folder with your songs.
 - **⚙ Options**: see [Options](#4-options).
 - **Español / English**: changes the language of the whole app. The button shows the language you will switch **to**.
-- **?**: short help, the install commands, a button that copies the Step 3 command, and a button that opens this manual.
+- **?**: short help, the version, and a button that opens this manual. The installed version also shows where your files are; the ZIP version shows the install commands, with a button that copies the Step 3 command.
 
 **While the app is working:**
 
@@ -268,7 +280,7 @@ Characters that Windows doesn't allow in file names are swapped for similar-look
 **If a song with the same name is already there:**
 
 - If it is the **same video**, it is skipped. No duplicate is made.
-- If it is a **different video**, the new one gets its video code added: "Song [a1B2c3D4e5F].mp3". Nothing is skipped without telling you.
+- If it is a **different video**, the new one gets its video code added: "Song [video-code].mp3". Nothing is skipped without telling you.
 
 **Limits:** titles written "Song - Artist" or "Song | Artist" can't be told apart automatically. The log line **"Saved: ..."** shows each name; fix wrong ones as shown in [Fixing a wrong name](#12-fixing-a-wrong-name).
 
@@ -387,15 +399,19 @@ After fixing names, press **Add lyrics**: songs whose lyrics weren't found under
 
 ## 13. When something goes wrong
 
+**A message says "No internet connection".**
+The app needs the internet to download songs, lyrics and updates, and it couldn't reach the website. Check that the computer is connected (Wi-Fi or cable) and that web pages open in your browser, then try again. If the connection drops in the middle of a task, the log and the status line say so: run the task again when it's back, and it continues where it stopped. Cutting the silence, Even volume and Check library work without the internet.
+
 **The app says a Python add-on is missing.**
 Run the command from [Step 3](#step-3-install-the-python-add-ons):
 `python -m pip install -U "yt-dlp[default]" mutagen numpy sv-ttk`
+In the installed version, the app offers to download them instead: press **Yes** (with the internet connected).
 
 **PowerShell says "python" is not recognized.**
-Install Python ([Step 1](#step-1-install-python)), then close PowerShell and open it again. If it still fails, open **Python Install Manager** from the Start menu and accept its suggestions, or type `py` instead of `python`.
+Install Python ([Step 2](#step-2-install-python)), then close PowerShell and open it again. If it still fails, open **Python Install Manager** from the Start menu and accept its suggestions, or type `py` instead of `python`.
 
 **A red line says "PROBLEM: ffmpeg not found" or "deno not found".**
-Install it with its command from [Step 2](#step-2-install-two-helper-programs), then close and reopen the app.
+The `bin` folder next to `songs download.pyw` is missing or incomplete. Extract the ZIP from the [Releases page](https://github.com/Burjand/download-songs/releases/latest) again (or, in the installed version, run the installer again). If you use the code instead of the ZIP, install them as shown in [Using the code instead](#using-the-code-instead). Then close and reopen the app.
 
 **An orange line at the top says yt-dlp is old.**
 Press **Update now**, then close and reopen the app. Most download problems come from an old yt-dlp.
@@ -403,7 +419,7 @@ Press **Update now**, then close and reopen the app. Most download problems come
 **Warnings that say "Signature solving failed" or "n challenge solving failed".**
 Don't ignore these: they mean YouTube changed something and songs may download in **worse quality**, very slowly, or not at all.
 1. Press **⚙ Options → Update yt-dlp**, then close and reopen the app.
-2. Check that Deno is up to date: `deno --version` must show 2.3.0 or newer (update it with `winget upgrade --id DenoLand.Deno -e`).
+2. Check that you have the newest version of the app: each version on the Releases page brings an up-to-date Deno. (If you installed Deno yourself, `deno --version` must show 2.3.0 or newer; update it with `winget upgrade --id DenoLand.Deno -e`.)
 3. Download the affected songs again (next problem). In the log of that run, a line like `[info] <code>: Downloading 1 format(s): 251` tells the quality: **251** or **140** is normal, any other number is worse.
 
 **Downloading one song again** (bad quality, broken, or cut too much):
@@ -443,7 +459,10 @@ Open PowerShell in the app's folder and run `python "songs download.pyw"`: any e
 
 ## 14. For advanced users: the command line
 
-Everything the buttons do can also be run from PowerShell, for example to automate it. The commands use the same options and language as the app. Open PowerShell **in the app's folder** (the one with `songs download.pyw`):
+Everything the buttons do can also be run from PowerShell, for example to automate it. The commands use the same options and language as the app. Open PowerShell **in the app's folder** (the one with `songs download.pyw`).
+
+*In the installed version (Option A),* the app's folder is `%LOCALAPPDATA%\Programs\Songs download\app`, and instead of `python` you write `..\python\python.exe`, for example `..\python\python.exe -m machinery check`.
+
 
 ```
 python -m machinery download        same as "Download list"
@@ -487,6 +506,8 @@ Add `--help` to any command to see all its choices.
 
 ## 15. What's in the folder
 
+**The ZIP version** keeps everything in the folder you extracted:
+
 ```
 songs download.pyw   the app: double-click it
 README.md            this manual
@@ -494,6 +515,7 @@ LEEME.md             this manual in Spanish
 LICENSE              the license (see "About")
 links.txt            your links, one per line (created the first time)
 music\               your songs; each playlist gets its own folder (with a .m3u8 file)
+bin\                 ffmpeg, ffprobe and Deno, the helper programs, and where their licences are
 machinery\           everything the app needs to work
 ```
 
@@ -507,11 +529,23 @@ You never need to open `machinery`, but don't delete it. Inside it:
   - `logs\`: one log per task, deleted after 7 days;
   - `temp\`: work files while downloading (normally empty).
 - **`corrections.py`** holds your hand-made fixes (sections 10 and 12).
-- **The rest** is the program itself (`core\` downloads, searches, trims, evens the volume, finds lyrics and checks the library; `gui\` is the window; `cli\` is the command line; `i18n\` holds the texts in both languages; `tests\` checks that everything works).
+- **The rest** is the program itself (`core\` downloads, searches, trims, evens the volume, finds lyrics and checks the library; `gui\` is the window; `cli\` is the command line; `i18n\` holds the texts in both languages).
+
+**The installed version** keeps your things where you can find them, and the program out of the way:
+
+```
+Music\Songs download\                  (or the folder you chose while installing)
+    links.txt                           your links
+    music\                              your songs
+AppData\Local\Songs download\data\     settings, download records, logs (what data\ holds above)
+AppData\Local\Programs\Songs download\ the program: its own Python, ffmpeg and Deno
+```
+
+The **?** button shows these places on your computer. An update replaces the whole program folder, so if you use `corrections.py` (sections 10 and 12), keep a copy of your entries.
 
 ### For developers
 
-Each folder and file inside `machinery` starts with a short explanation of what it does; `machinery\__init__.py` is the overview.
+Get the code with `git clone https://github.com/Burjand/download-songs.git`, and install ffmpeg and Deno as in [Using the code instead](#using-the-code-instead): the code doesn't carry them. (The release ZIP leaves out the tests and the build tools, which `.gitattributes` decides, and adds the `bin` folder.) Each folder and file inside `machinery` starts with a short explanation of what it does; `machinery\__init__.py` is the overview.
 
 The automated tests check the whole app (naming rules, search choices, settings, translations, trimming, volume changes, covers, the library check, downloads from a local test server, the command line and the window) without touching your songs or needing the internet. Run them from the app's folder:
 
@@ -522,6 +556,16 @@ python -m pytest machinery
 
 The full run takes under a minute. `python -m pytest machinery -m "not slow and not gui"` runs only the quick ones. See `machinery\tests\__init__.py` for more.
 
+**On GitHub** (the **Actions** tab), the tests run by themselves on Windows, with Python 3.12, 3.13 and 3.14, after every push. A red ✗ next to a commit means something broke.
+
+**Making a release:**
+
+1. In `machinery\__init__.py`, set `__version__` (for example `1.1.0`).
+2. In `CHANGELOG.md`, describe the changes under `## 1.1.0 (<today's date>)`. The tests insist that this section exists.
+3. Commit, then create and push the tag: `git tag v1.1.0` and `git push origin v1.1.0`.
+
+GitHub then runs the tests, builds the installer and the ZIP (`tools\build_release.py`, `installer\songs-download.iss`) and publishes them as a release, with that CHANGELOG section as the notes. It refuses if the tag, the version and the CHANGELOG don't agree. To try a build without publishing it, use **Actions → Release → Run workflow** and download the files from that run's page.
+
 ---
 
 ## 16. About
@@ -530,4 +574,4 @@ The full run takes under a minute. `python -m pytest machinery -m "not slow and 
 
 **Built with** [yt-dlp](https://github.com/yt-dlp/yt-dlp) (downloading), [ffmpeg](https://ffmpeg.org) and [Deno](https://deno.com) (helper programs), [mutagen](https://github.com/quodlibet/mutagen) (song information), [numpy](https://numpy.org) (silence detection), [Sun Valley ttk theme](https://github.com/rdbende/Sun-Valley-ttk-theme) (the window's look), and lyrics from [LRCLIB](https://lrclib.net).
 
-**License.** This program is free software under the GNU Affero General Public License v3. See [LICENSE](LICENSE).
+**License.** This program is free software under the GNU Affero General Public License v3. See [LICENSE](LICENSE). The release ZIP and the installer also include FFmpeg (GNU GPL v3) and Deno (MIT), and the installer includes Python; `bin\THIRD-PARTY-NOTICES.txt` says where their licences and source code are. yt-dlp and the other Python packages are not included: they are downloaded from PyPI while installing (by the installer, or by the command in Step 3).

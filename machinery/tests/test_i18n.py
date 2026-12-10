@@ -77,8 +77,23 @@ def test_no_leftover_spanish_texts():
 
 
 def test_help_texts_have_the_same_placeholders():
-    from machinery.gui.help_texts import HELP_EN, HELP_ES
-    assert placeholders(HELP_EN) == placeholders(HELP_ES)
+    from machinery.gui import help_texts as h
+    assert placeholders(h.HELP_EN) == placeholders(h.HELP_ES)
+    assert placeholders(h.REQUIREMENTS_EN) == placeholders(h.REQUIREMENTS_ES)
+    assert placeholders(h.INSTALLED_REQUIREMENTS_EN) == placeholders(h.INSTALLED_REQUIREMENTS_ES)
+
+
+@pytest.mark.parametrize("installed", [False, True])
+@pytest.mark.parametrize("lang", ["en", "es"])
+def test_help_text_fills_in_everything(monkeypatch, installed, lang):
+    from machinery import __version__
+    from machinery.gui.help_texts import help_text
+    monkeypatch.setattr(paths, "INSTALLED", installed)
+    set_language(lang)
+    text = help_text()
+    assert __version__ in text and "{" not in text
+    assert (str(paths.ROOT) in text) is installed       # where the songs are: installed only
+    assert ("pip install" in text) is not installed     # pip instructions: ZIP version only
 
 
 # --- T and N -----------------------------------------------------------------------

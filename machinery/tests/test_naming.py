@@ -6,7 +6,7 @@ from machinery.core.naming import channel_as_artist, clean, song_and_artist
 
 
 def video(title=None, channel="Some Channel", **extra):
-    info = {"id": "a1B2c3D4e5F", "channel": channel, **extra}
+    info = {"id": "test-video-id", "channel": channel, **extra}
     if title is not None:
         info["title"] = title
     return info
@@ -70,7 +70,7 @@ def test_music_information_without_artist_uses_the_channel():
 
 
 def test_missing_title_falls_back_to_the_video_id():
-    assert song_and_artist(video(None, "Band")) == ("a1B2c3D4e5F", "Band")
+    assert song_and_artist(video(None, "Band")) == ("test-video-id", "Band")
 
 
 def test_channel_falls_back_to_the_uploader():

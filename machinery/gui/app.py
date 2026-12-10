@@ -24,7 +24,7 @@ from tkinter import filedialog, messagebox, ttk
 
 import yt_dlp.version
 
-from .. import core
+from .. import __version__, core, network
 from ..core.links import is_search, search_words
 from ..core.update import OLD_AFTER_DAYS, installed_ytdlp_version, ytdlp_age_days
 from ..i18n import N, T, language, set_language
@@ -60,6 +60,8 @@ class App:
         self._last_result = None    # (Summary, cancelled) of the last task
         self._after_task = None     # called with the Summary when the current task ends well
         self._started_at = 0.0      # time.monotonic() when the current task started
+        self._task_needs: str | None = None   # the website the current task needs (network.py)
+        self._connection_lost = False         # the last task failed because the internet went away
         self._ytdlp_age: int | None = None   # days, when yt-dlp is old enough to warn about
         self._ytdlp_updated = False
         self.help_win: HelpWindow | None = None
@@ -287,8 +289,9 @@ class App:
         links = links_path(self.settings)
         if not links.exists() and not self.settings["links_file"]:
             self._write_links_template(links)
-        self.log(T("Ready · yt-dlp {version} · songs go to {folder}\\",
-                   version=yt_dlp.version.__version__, folder=music_dir(self.settings).name), "info")
+        self.log(T("Ready · version {app_version} · yt-dlp {version} · songs go to {folder}",
+                   app_version=__version__, version=yt_dlp.version.__version__,
+                   folder=music_dir(self.settings)), "info")
         if deleted:
             self.log(N(deleted, "Deleted {n} log file older than {days} days.",
                        "Deleted {n} log files older than {days} days.", days=LOG_KEEP_DAYS), "detail")
@@ -387,7 +390,8 @@ class App:
             s = dict(self.settings)
             found = self._replace_found_searches(s)
             self._start("Download list",
-                        lambda rep, c, summ: core.download(links, s, rep, c, summ, on_found=found))
+                        lambda rep, c, summ: core.download(links, s, rep, c, summ, on_found=found),
+                        needs=network.YOUTUBE)
 
     def retry_failed(self):
         links = core.failed_links()
@@ -395,7 +399,8 @@ class App:
             s = dict(self.settings)
             found = self._replace_found_searches(s)
             self._start("Retry failed links",
-                        lambda rep, c, summ: core.download(links, s, rep, c, summ, on_found=found))
+                        lambda rep, c, summ: core.download(links, s, rep, c, summ, on_found=found),
+                        needs=network.YOUTUBE)
 
     def trim(self):
         s = dict(self.settings)
@@ -407,7 +412,8 @@ class App:
 
     def lyrics(self):
         s = dict(self.settings)
-        self._start("Add lyrics", lambda rep, c, summ: core.add_lyrics(None, s, rep, c, summ))
+        self._start("Add lyrics", lambda rep, c, summ: core.add_lyrics(None, s, rep, c, summ),
+                    needs=network.LYRICS)
 
     def do_everything(self):
         links = self._links_from_file()
@@ -422,7 +428,7 @@ class App:
             if s["even_volume"]:
                 core.even_volume(None, s, rep, c, summ)
             core.add_lyrics(None, s, rep, c, summ)
-        self._start("Do everything", job)
+        self._start("Do everything", job, needs=network.YOUTUBE)
 
     def _pasted_line(self) -> str | None:
         """What the paste box asks for: a link, a "? search", or None (nothing to do)."""
@@ -468,14 +474,14 @@ class App:
                 if s["even_volume"]:
                     core.even_volume(new, s, rep, c, summ)
                 core.add_lyrics(new, s, rep, c, summ, write_not_found_file=False)
-        self.url_entry.set_value("")
         if not full:
             name = "Download link"
         elif s["even_volume"]:
             name = "Download link + trim + volume + lyrics"
         else:
             name = "Download link + trim + lyrics"
-        self._start(name, job)
+        if self._start(name, job, needs=network.YOUTUBE):
+            self.url_entry.set_value("")  # (kept if the task couldn't start, e.g. without internet)
 
     def check_library(self):
         s = dict(self.settings)
@@ -502,15 +508,27 @@ class App:
             if summary.is_clean():  # the new version is used after a restart: say so at the top
                 self._ytdlp_updated = True
                 self._show_banner()
-        self._start("Update yt-dlp", job, cancellable=False, after=after)
+        self._start("Update yt-dlp", job, cancellable=False, after=after, needs=network.UPDATES)
 
     # ========================================================= running a task
-    def _start(self, name: str, job, cancellable: bool = True, after=None):
-        """name: the task's English name (shown translated).
-        after(summary): called on the main thread if the task ends without Cancel."""
+    def _start(self, name: str, job, cancellable: bool = True, after=None, needs: str | None = None) -> bool:
+        """Start a task; True if it started.
+        name: the task's English name (shown translated).
+        after(summary): called on the main thread if the task ends without Cancel.
+        needs: the website the task needs (network.YOUTUBE...); without a
+        connection to it, a clear message is shown instead of starting."""
         if self.runner.busy:
-            return
+            return False
+        if needs and not network.reachable(needs):
+            self.log(T("No internet connection (can't reach {site}).", site=needs), "error")
+            messagebox.showwarning(T(APP_NAME), T(
+                "No internet connection.\n\nThe app needs the internet to download songs, lyrics and "
+                "updates, and it can't reach {site} right now.\n\nCheck that the computer is connected "
+                "(Wi-Fi or cable) and try again.", site=needs))
+            return False
         self._after_task = after
+        self._task_needs = needs
+        self._connection_lost = False
         shown = T(name)
         self._set_busy(True, cancellable)
         self._last_result = None
@@ -525,6 +543,7 @@ class App:
         self.log(f"── {shown} · {time.strftime('%H:%M')} " + "─" * 40, "header")
         self._started_at = time.monotonic()
         self.runner.start(shown, job)
+        return True
 
     def cancel(self):
         if self.runner.busy:
@@ -571,6 +590,11 @@ class App:
 
     def on_done(self, summary: core.Summary, cancelled: bool):
         after, self._after_task = self._after_task, None
+        needs, self._task_needs = self._task_needs, None
+        if needs and not cancelled and not summary.is_clean() and not network.reachable(needs):
+            self._connection_lost = True  # the failures are most likely because of that
+            self.log(T("The internet connection was lost during the task. When it's back, run the "
+                       "task again: it continues where it stopped."), "error")
         self._set_busy(False)
         self._last_result = (summary, cancelled)
         self._show_result(summary, cancelled)
@@ -593,8 +617,11 @@ class App:
 
     def _show_result(self, summary: core.Summary, cancelled: bool):
         """The status line, in the current language (re-drawn if the language changes)."""
-        self.status_var.set(summary.status_text(cancelled))
-        ok = summary.is_clean(cancelled)
+        text = summary.status_text(cancelled)
+        if self._connection_lost:
+            text += " · " + T("internet connection lost")
+        self.status_var.set(text)
+        ok = summary.is_clean(cancelled) and not self._connection_lost
         self.status_lbl.configure(foreground=self.palette.ok if ok else self.palette.warn)
 
     # ===================================================================== log

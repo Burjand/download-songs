@@ -12,3 +12,11 @@ __pycache__/
 *.pyc
 .venv/
 .pytest_cache/
+
+# Release builds
+build/
+dist/
+release-notes.md
+
+# ffmpeg, ffprobe and Deno, if copied next to the app (the release ZIP has them)
+/bin/

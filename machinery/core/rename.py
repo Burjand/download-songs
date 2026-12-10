@@ -41,7 +41,7 @@ def index_mp3s(root: Path) -> dict[str, list[Path]]:
     """file name -> folders containing it, for root and all its subfolders.
 
     Exact name matching on purpose: searching with the name as a glob pattern
-    would break on names like "Song [a1B2c3D4e5F].mp3", because [...] is glob syntax.
+    would break on names like "Song [video-code].mp3", because [...] is glob syntax.
     """
     where = defaultdict(list)
     for f in root.rglob("*.mp3"):

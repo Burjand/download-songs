@@ -1,0 +1,67 @@
+# Builds the installer and the ZIP, and publishes them as a GitHub Release.
+#
+#   Release: push a tag "v<version>" (e.g. v1.0.0) whose version matches
+#            machinery/__init__.py and has a dated section in CHANGELOG.md.
+#   Try out: Actions → Release → "Run workflow" builds both files without
+#            publishing anything; download them from the run's page.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write           # needed to create the release
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  build:
+    needs: tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check the tag, the version and the CHANGELOG
+        if: startsWith(github.ref, 'refs/tags/')
+        run: python tools/build_release.py check "${{ github.ref_name }}"
+
+      - name: Get ffmpeg (goes inside the ZIP and the installer)
+        uses: FedericoCarboni/setup-ffmpeg@v3
+        with:
+          ffmpeg-version: release
+          github-token: ${{ github.token }}
+
+      - name: Get Deno (goes inside the ZIP and the installer)
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Get Inno Setup (compiles the installer)
+        run: choco install innosetup --no-progress -y
+
+      - name: Build the ZIP
+        run: python tools/build_release.py zip dist
+
+      - name: Build the installer
+        run: python tools/build_release.py installer dist
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Keep the files on the run's page
+        uses: actions/upload-artifact@v4
+        with:
+          name: songs-download
+          path: dist/
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/')
+        run: python tools/build_release.py publish "${{ github.ref_name }}" dist
+        env:
+          GH_TOKEN: ${{ github.token }}

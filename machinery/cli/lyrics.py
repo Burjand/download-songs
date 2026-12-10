@@ -10,8 +10,10 @@ Lyrics come from LRCLIB (free, no account). Covers whose performer isn't in
 LRCLIB: list them in LYRICS_LOOKUP_AS in machinery\corrections.py.
 """
 
+import sys
 from pathlib import Path
 
+from .. import network
 from ..i18n import T
 from ..settings import music_dir
 
@@ -27,6 +29,10 @@ def add_parser(subparsers, settings: dict) -> None:
 
 def run(args, settings: dict) -> int:
     from .. import core
+    if not network.reachable(network.LYRICS):
+        print(T("No internet connection: can't reach {site}. Check the connection and try again.",
+                site=network.LYRICS), file=sys.stderr)
+        return 1
     one_file = args.input.is_file()
     summary = core.add_lyrics([args.input] if one_file else None, settings, core.ConsoleReporter(),
                               base=args.input.parent if one_file else args.input,

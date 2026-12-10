@@ -21,8 +21,9 @@ The engine is imported inside run(), after the package check below.
 import argparse
 import sys
 
+from .. import __version__
 from ..i18n import T, init_language
-from ..requirements import PIP_COMMAND, missing_required
+from ..requirements import PIP_COMMAND, missing_required, use_bundled_programs
 from ..settings import load_settings
 from . import check, download, fix_names, lyrics, trim, volume
 
@@ -30,6 +31,7 @@ COMMANDS = (download, trim, volume, lyrics, check, fix_names)
 
 
 def main(argv: list[str] | None = None) -> int:
+    use_bundled_programs()
     init_language(load_settings()["language"])  # the language is itself a setting...
     problems: list[str] = []
     settings = load_settings(problems)          # ...so read again to report problems in it
@@ -39,6 +41,7 @@ def main(argv: list[str] | None = None) -> int:
         prog="python -m machinery",
         description=T("Download songs from YouTube as MP3s, trim the silence, even the volume "
                       "and add lyrics."))
+    parser.add_argument("--version", action="version", version=f"Songs download {__version__}")
     subparsers = parser.add_subparsers(dest="command", required=True, metavar="command")
     for command in COMMANDS:
         command.add_parser(subparsers, settings)

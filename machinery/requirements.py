@@ -1,15 +1,21 @@
 """
-requirements.py - what the app needs installed, and checks for it.
+requirements.py - what the app needs installed, checks, and installing it.
 
 Checked without importing the packages, so a missing one gives a clear
-message instead of an ImportError.
+message instead of an ImportError. The installed version can download the
+packages itself (install_packages), and brings its own ffmpeg and Deno
+(use_bundled_programs).
 """
 
+import importlib
 import importlib.util
+import os
 import re
 import shutil
 import subprocess
+import sys
 
+from . import paths
 from .i18n import T
 from .processes import run_quiet
 
@@ -30,6 +36,31 @@ PROGRAMS = [
     ("deno", "winget install --id DenoLand.Deno -e", "JavaScript runtime yt-dlp needs for YouTube (2.3.0+)"),
 ]
 DENO_MIN = (2, 3, 0)
+
+
+def use_bundled_programs() -> None:
+    """The installer and the release ZIP bring their own ffmpeg and Deno, in
+    paths.PROGRAMS_DIR. Putting that folder first on PATH lets the app, and
+    yt-dlp, find them. Without the folder (the code itself), nothing changes:
+    the programs installed with winget are used."""
+    folder = paths.PROGRAMS_DIR
+    if folder is None or not folder.is_dir():
+        return
+    entries = os.environ.get("PATH", "").split(os.pathsep)
+    if entries[:1] != [str(folder)]:
+        os.environ["PATH"] = os.pathsep.join([str(folder), *entries])
+
+
+def install_packages() -> bool:
+    """pip install -r requirements.txt with the Python running the app (in the
+    installed version: its private Python). True if it worked."""
+    try:
+        run_quiet([sys.executable, "-m", "pip", "install", "-U", "--disable-pip-version-check",
+                   "--no-warn-script-location", "-r", str(paths.APP_DIR / "requirements.txt")], timeout=1800)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
+        return False
+    importlib.invalidate_caches()  # so the new packages are found without restarting
+    return True
 
 
 def missing_packages() -> list[tuple[str, str, str]]:
