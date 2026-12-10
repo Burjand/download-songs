@@ -3,6 +3,7 @@ conftest.py - shared test fixtures (pytest loads this file automatically).
 
     app_dirs     (automatic) every test gets its own empty app folder
     make_mp3     builds a test MP3: silence + a tone + silence, with tags
+    make_picture builds a test picture (JPEG, PNG or WebP) of any size
     test_server  a local web server that yt-dlp downloads from, like YouTube
 """
 
@@ -68,9 +69,11 @@ def music(app_dirs):
 # Test songs
 # ----------------------------------------------------------------------------
 def build_audio(path: Path, sound: float = 3.0, before: float = 0.0, after: float = 0.0,
-                freq: int = 440, codec: str = "libmp3lame", artist: str = "", title: str = "") -> Path:
+                freq: int = 440, codec: str = "libmp3lame", artist: str = "", title: str = "",
+                gain_db: float = 0.0, extra: tuple = ()) -> Path:
     """silence(before) + tone(sound) + silence(after), encoded with codec.
-    sound=0 makes a completely silent file."""
+    sound=0 makes a completely silent file. gain_db: louder/quieter tone
+    (0 = about -18 LUFS). extra: more ffmpeg output options."""
     path.parent.mkdir(parents=True, exist_ok=True)
     parts, inputs = [], []
     for seconds, source in ((before, "anullsrc=r=44100:cl=stereo"),
@@ -83,22 +86,51 @@ def build_audio(path: Path, sound: float = 3.0, before: float = 0.0, after: floa
         raise ValueError("empty audio")
     n = len(parts)
     graph = ";".join(parts) + ";" + "".join(f"[a{i}]" for i in range(n)) + f"concat=n={n}:v=0:a=1"
+    if gain_db:
+        graph += f",volume={gain_db}dB"
     metadata = []
     if artist:
         metadata += ["-metadata", f"artist={artist}"]
     if title:
         metadata += ["-metadata", f"title={title}"]
     run_quiet(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", graph,
-               "-c:a", codec, *metadata, str(path)])
+               "-c:a", codec, *extra, *metadata, str(path)])
     return path
 
 
 @pytest.fixture
 def make_mp3():
-    """make_mp3(path, sound=3, before=0, after=0, artist="", title="") -> path"""
+    """make_mp3(path, sound=3, before=0, after=0, artist="", title="", gain_db=0, extra=()) -> path"""
     if not HAS_FFMPEG:
         pytest.skip("ffmpeg is not installed")
     return build_audio
+
+
+def build_picture(width: int, height: int, fmt: str = "mjpeg") -> bytes:
+    """A test picture: a coloured rectangle. fmt: "mjpeg", "png" or "webp"."""
+    codec = {"mjpeg": ["-c:v", "mjpeg", "-pix_fmt", "yuvj420p"], "png": ["-c:v", "png"],
+             "webp": ["-c:v", "libwebp"]}[fmt]
+    return run_quiet(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"testsrc=size={width}x{height}",
+                      "-frames:v", "1", *codec, "-f", "image2pipe", "pipe:1"]).stdout
+
+
+@pytest.fixture
+def make_picture():
+    """make_picture(width, height, fmt="mjpeg") -> bytes"""
+    if not HAS_FFMPEG:
+        pytest.skip("ffmpeg is not installed")
+    return build_picture
+
+
+def sound_bytes(path: Path) -> bytes:
+    """The MP3's sound only: without the tags at its start (ID3v2) and end (ID3v1)."""
+    data = path.read_bytes()
+    if data[:3] == b"ID3":
+        size = 10 + sum(b << (7 * (3 - i)) for i, b in enumerate(data[6:10]))
+        data = data[size + (10 if data[5] & 0x10 else 0):]
+    if data[-128:-125] == b"TAG":
+        data = data[:-128]
+    return data
 
 
 def duration(path: Path) -> float:
@@ -139,6 +171,7 @@ class TestServer:
         self.httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
         self.base = f"http://127.0.0.1:{self.httpd.server_address[1]}/"
         self._write_feed("playlist.xml", self.PLAYLIST_ITEMS)
+        self._write_feed("reversed_playlist.xml", self.PLAYLIST_ITEMS[::-1])  # NOT alphabetical
         self._write_feed("broken_playlist.xml", self.PLAYLIST_ITEMS[:1] + ["missing.webm"])
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
 

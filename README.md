@@ -6,10 +6,13 @@ Download songs and whole playlists from YouTube as MP3 files, from one small win
 
 What it does for you:
 
-- Saves each song as an MP3 named **"Artist - Song"**, with the right artist, title and cover picture inside, so phones and music players show them nicely.
-- Downloads **whole playlists**, each into its own folder.
+- Saves each song as an MP3 named **"Artist - Song"**, with the right artist, title and a square cover picture inside, so phones and music players show them nicely.
+- Downloads **whole playlists**, each into its own folder, keeping the playlist's order.
+- No link at hand? Write **`? Artist - Song`** and it finds the song on YouTube.
 - **Cuts the silence** at the start and end of each song.
+- Makes every song **about equally loud**, without losing quality.
 - Adds the **lyrics** of each song (when they can be found).
+- **Checks your library**: what's missing, and songs you have twice.
 - Works in **English and Spanish**.
 
 It runs on Windows 10 and 11.
@@ -21,14 +24,17 @@ It runs on Windows 10 and 11.
 3. [Using the app](#3-using-the-app)
 4. [Options](#4-options)
 5. [Playlists](#5-playlists)
-6. [How songs are named](#6-how-songs-are-named)
-7. [Cutting the silence](#7-cutting-the-silence)
-8. [Lyrics](#8-lyrics)
-9. [Fixing a wrong name](#9-fixing-a-wrong-name)
-10. [When something goes wrong](#10-when-something-goes-wrong)
-11. [For advanced users: the command line](#11-for-advanced-users-the-command-line)
-12. [What's in the folder](#12-whats-in-the-folder)
-13. [About](#13-about)
+6. [Searching by name](#6-searching-by-name)
+7. [How songs are named](#7-how-songs-are-named)
+8. [Cutting the silence](#8-cutting-the-silence)
+9. [Even volume](#9-even-volume)
+10. [Lyrics](#10-lyrics)
+11. [Check library](#11-check-library)
+12. [Fixing a wrong name](#12-fixing-a-wrong-name)
+13. [When something goes wrong](#13-when-something-goes-wrong)
+14. [For advanced users: the command line](#14-for-advanced-users-the-command-line)
+15. [What's in the folder](#15-whats-in-the-folder)
+16. [About](#16-about)
 
 ---
 
@@ -112,11 +118,11 @@ Every time it opens, the app checks that everything is installed:
 
 ## 2. Quick start
 
-1. Open **`links.txt`** (next to the app) with Notepad and paste YouTube links, **one per line**. They can be songs, playlists, or both. Save it.
+1. Open **`links.txt`** (next to the app) with Notepad and paste YouTube links, **one per line**. They can be songs, playlists, or both. No link? Write the song's name after a question mark instead, like `? Artist - Song`. Save it.
 2. Open the app and press **▶ Do everything**.
 3. Press **Open music folder** to see your songs.
 
-To get a single song quickly: paste its link in the app and press **Download**.
+To get a single song quickly: paste its link (or type `? Artist - Song`) in the box at the top of the app and press **Download**.
 
 ---
 
@@ -124,19 +130,22 @@ To get a single song quickly: paste its link in the app and press **Download**.
 
 **Links file.** The app reads your links from `links.txt` next to the app. **Choose…** lets you use another `.txt` file instead; **Default** goes back to `links.txt`. The app remembers your choice.
 
-**Paste a link.** Paste one link and press **Download** (or Enter).
-- With **"also trim and add lyrics"** ticked, the song gets the whole treatment.
+**Link or search.** Paste one link, or type `?` and a song's name (see [Searching by name](#6-searching-by-name)), then press **Download** (or Enter). If you type a name without the `?`, the app asks whether to search for it.
+- With **"also trim, even volume and add lyrics"** ticked, the song gets the whole treatment.
 - Unticked, it is only downloaded.
 
-**The four main buttons:**
+**The main buttons:**
 
 - **Download list**: downloads every link in the links file. Only **new** songs: anything already downloaded is skipped, so you can run it as often as you like.
 - **Trim silence**: cuts the silence of every song that hasn't been trimmed yet.
+- **Even volume**: makes every song about equally loud (see [Even volume](#9-even-volume)).
 - **Add lyrics**: adds lyrics to every song that doesn't have them yet.
-- **▶ Do everything**: the three above, one after the other.
+- **▶ Do everything**: the four above, one after the other.
 
 **Other buttons:**
 
+- **↻ Retry failed links**: downloads again only the links that failed last time (the button shows how many). It is greyed out when nothing failed.
+- **Check library…**: a report of what still needs doing, and songs you have twice (see [Check library](#11-check-library)).
 - **Open music folder**: opens the folder with your songs.
 - **⚙ Options**: see [Options](#4-options).
 - **Español / English**: changes the language of the whole app. The button shows the language you will switch **to**.
@@ -166,9 +175,12 @@ Press **⚙ Options**:
 - **Music folder**: the name of the folder for your songs (it's next to the app). If you change it, songs already downloaded stay in the old folder; move them yourself.
 - **File names**: "Artist - Song" (the default) or just "Song".
 - **Pause between downloads**: a short random wait between songs (3 to 8 seconds by default), so YouTube doesn't block you. Make it longer if many downloads start failing.
-- **Add pasted links to the links file**: also saves every link you paste into `links.txt`.
+- **Add pasted links to the links file**: also saves every link you paste into `links.txt`. For a search, the link it found is saved.
+- **Square covers**: keeps the centre square of each song's picture (on by default). Turn it off to keep the whole wide video picture.
 - **Silence is below**: how quiet a sound must be to count as silence. The default, -50, is very quiet. Use -60 to keep very soft song intros and endings. Use -40 to also remove hiss or noise at the ends.
 - **Silence to keep**: how much silence to leave before and after the music (0.1 and 0.5 seconds by default), so the first note and the fade-out are never cut.
+- **Even the volume in "Do everything" and for pasted links**: on by default. The **Even volume** button works either way.
+- **Target volume**: how loud songs should be, in LUFS. The default, -14, is about what YouTube and Spotify use. A lower number (like -18) makes all songs quieter, but lets more quiet songs reach it without distorting.
 - **Replace lyrics that are already there**: look up lyrics again even for songs that have them.
 - **Update yt-dlp**: installs the newest version of the downloader (the result appears in the log). Then close and reopen the app.
 - **Restore defaults**: puts every option back as it was.
@@ -193,15 +205,50 @@ To get a playlist's link, open the playlist itself (not one of its songs), or us
 
 Good to know:
 
-- Each playlist folder is complete, even if you also downloaded some of its songs separately (those songs then exist twice, once in each place).
+- Each playlist folder is complete, even if you also downloaded some of its songs separately (those songs then exist twice, once in each place). [Check library](#11-check-library) finds those copies and can remove the ones in the main folder.
 - If you leave a playlist's link in `links.txt`, its folder stays up to date: songs added to the playlist on YouTube are downloaded next time.
+
+**Keeping the playlist's order.** Music players show a folder's songs by name, so the order the playlist has on YouTube is lost. That's why each playlist folder also gets a small playlist file, **`<playlist name>.m3u8`**, listing its songs in YouTube's order. It is updated every time you download that playlist. To use it on your phone:
+
+1. Copy the playlist's folder to the phone as usual (the `.m3u8` file is inside it).
+2. On the phone, open a file manager, find the `.m3u8` file and tap it (or use **Open with…**) and choose **Musicolet**.
+3. Choose **"Add to Musicolet's playlist"** and create a new playlist.
+4. Check that the number of songs found matches the folder. Musicolet finds each song by its file name, so don't rename the files on the phone.
+
+When the playlist changes later, delete the old playlist in Musicolet before importing the new file; otherwise the new songs are added at the end. Other players (Poweramp, VLC…) can open `.m3u8` files too.
 - A private or deleted video doesn't stop the rest of the playlist. The playlist is reported as failed, and the next run only retries what is missing.
 - To download a playlist again from scratch, delete its folder in `music\` and its file in `machinery\data\playlist_archives\`.
 - If a playlist is renamed on YouTube, new songs go to a folder with the new name.
 
 ---
 
-## 6. How songs are named
+## 6. Searching by name
+
+When you don't have a link, write the song's name on a line that starts with a **question mark**, in `links.txt` or in the box at the top of the app:
+
+```
+? Artist - Song
+```
+
+The app searches YouTube and looks at the first results. It **prefers**, in this order:
+
+1. YouTube's official audio of the song (from the artist's "Topic" channel);
+2. videos whose title says **audio**, **HQ**, **lyrics** or **letra**: they usually have just the song, without video scenes or intros;
+3. other videos, with official music videos last (they often have intros or extra scenes).
+
+Live versions, covers, karaoke, remixes, "slowed", "8D" and similar versions are skipped, **unless your search asks for one** (for example `? Artist - Song live`). Very long videos and live streams are skipped too.
+
+After the song is downloaded, the app **replaces the line** in `links.txt` with the link it found, keeping your search as a note after `#`:
+
+```
+https://www.youtube.com/watch?v=...  # ? Artist - Song
+```
+
+That way the same video is used every time, and you can see what was picked. The log also shows the chosen video's title and channel. **If it picked the wrong one:** replace that line with the right link, delete the wrong song, and download again.
+
+---
+
+## 7. How songs are named
 
 The app names each song **"Artist - Song.mp3"**. It decides the name in this order:
 
@@ -209,7 +256,7 @@ The app names each song **"Artist - Song.mp3"**. It decides the name in this ord
 2. **The video title**, split at " - " (a dash with spaces around it, so names like "Jay-Z" stay whole). Words about the *video* are removed first: (Official Music Video), [HD], (Lyrics), (Video Oficial), (Letra)… Words about the *song* are kept, like (Remastered 2009), (Live) or "ft. Someone".
 3. **No dash in the title:** the title is the song and the channel name is the artist.
 
-The same artist and title are stored inside the MP3, which is what phones and music players show. The cover picture is the video's thumbnail.
+The same artist and title are stored inside the MP3, which is what phones and music players show. The cover picture is the video's thumbnail, cut to its centre square (most music thumbnails are a square album cover with bars at the sides). The **Square covers** option turns this off.
 
 Characters that Windows doesn't allow in file names are swapped for similar-looking ones. For example, "AC/DC" becomes "AC⧸DC" in the file name, while the artist stored inside the MP3 stays "AC/DC".
 
@@ -218,11 +265,11 @@ Characters that Windows doesn't allow in file names are swapped for similar-look
 - If it is the **same video**, it is skipped. No duplicate is made.
 - If it is a **different video**, the new one gets its video code added: "Song [a1B2c3D4e5F].mp3". Nothing is skipped without telling you.
 
-**Limits:** titles written "Song - Artist" or "Song | Artist" can't be told apart automatically. The log line **"Saved: ..."** shows each name; fix wrong ones as shown in [Fixing a wrong name](#9-fixing-a-wrong-name).
+**Limits:** titles written "Song - Artist" or "Song | Artist" can't be told apart automatically. The log line **"Saved: ..."** shows each name; fix wrong ones as shown in [Fixing a wrong name](#12-fixing-a-wrong-name).
 
 ---
 
-## 7. Cutting the silence
+## 8. Cutting the silence
 
 For every song not trimmed yet, the app:
 
@@ -235,11 +282,31 @@ It works on several songs at the same time (up to 4, depending on your computer)
 
 It only removes **silence**. Spoken intros, applause or the end of a music video stay.
 
-A warning saying **"no sound above ..."** usually means a broken download. See [When something goes wrong](#10-when-something-goes-wrong).
+A warning saying **"no sound above ..."** usually means a broken download. See [When something goes wrong](#13-when-something-goes-wrong).
 
 ---
 
-## 8. Lyrics
+## 9. Even volume
+
+Videos are uploaded at very different volumes. YouTube evens this out only while you watch, so downloaded songs keep the differences, and you notice them when your player shuffles. **Even volume** fixes that. For every song not evened yet, the app:
+
+1. Measures how loud the song **sounds** to people (in LUFS, the unit YouTube and Spotify use), and its loudest peak.
+2. Brings it to the **Target volume** in Options (-14 LUFS by default), in small steps of 1.5 dB, which is about the smallest difference you can hear.
+3. Never makes a song so loud that it would distort. A quiet song is only raised as far as is safe, and the log says so.
+4. Writes the change into the MP3's own volume setting, **without converting the song again**. So there is no loss of quality, and every player (on any phone or computer) plays it at the new volume.
+5. Notes the change inside the song, so it is skipped next time.
+
+It works on several songs at the same time, like trimming. If you change the target later, press **Even volume** again: the songs are adjusted to the new target.
+
+**It can be undone**, exactly. In PowerShell, in the app's folder:
+
+```
+python -m machinery volume --undo
+```
+
+---
+
+## 10. Lyrics
 
 Lyrics come from **LRCLIB** (lrclib.net), a free lyrics database. You don't need an account.
 
@@ -255,7 +322,7 @@ The lyrics are stored inside the MP3 as plain text, where Musicolet, Poweramp, f
 
 Songs without lyrics are listed in `machinery\data\lyrics_not_found.txt`. What you can do:
 
-- **The name is wrong:** fix it (see [Fixing a wrong name](#9-fixing-a-wrong-name)) and press **Add lyrics** again.
+- **The name is wrong:** fix it (see [Fixing a wrong name](#12-fixing-a-wrong-name)) and press **Add lyrics** again.
 - **It's a cover by a performer LRCLIB doesn't know:** tell the app to look it up as the original song. Open `machinery\corrections.py` with Notepad and add a line to `LYRICS_LOOKUP_AS`, following the example written there.
 - **Parodies, very unknown songs, or titles stored in another alphabet** may simply not be in LRCLIB. Most music players (Musicolet too) let you add lyrics by hand.
 
@@ -263,7 +330,26 @@ A red line saying **"ERROR contacting LRCLIB"** means a network problem. Nothing
 
 ---
 
-## 9. Fixing a wrong name
+## 11. Check library
+
+**Check library…** reads every song in your music folder and shows a report. Reading changes nothing. It lists:
+
+- **Songs that are also in a playlist folder**: the same video in the main folder and inside a playlist's folder (this happens when you downloaded a song alone and later in a playlist).
+- songs whose cover isn't square;
+- songs not trimmed yet, not evened yet, or without lyrics: press **Trim silence**, **Even volume** or **Add lyrics**;
+- songs without a cover (the video had no picture, or the song didn't come from this app);
+- songs that can't be read (probably damaged: download them again).
+
+Two buttons in the report can fix things for you:
+
+- **Send … to the Recycle Bin**: removes the **main-folder** copies of songs that are in a playlist folder. The playlist copy stays, so the playlist is still complete. The app asks first, and you can restore them from the Recycle Bin. They won't be downloaded again.
+- **Make … square**: makes those covers square. The sound is not touched.
+
+The report is also written in the log.
+
+---
+
+## 12. Fixing a wrong name
 
 1. Open `machinery\corrections.py` with Notepad. Near the top, between `NAME_FIXES = {` and `}`, add one entry per song, like this:
 
@@ -294,7 +380,7 @@ After fixing names, press **Add lyrics**: songs whose lyrics weren't found under
 
 ---
 
-## 10. When something goes wrong
+## 13. When something goes wrong
 
 **The app says a Python add-on is missing.**
 Run the command from [Step 3](#step-3-install-the-python-add-ons):
@@ -323,11 +409,17 @@ First press **⚙ Options → Update yt-dlp**. If it keeps happening, wait a whi
 **An orange line in the log mentions "settings.json".**
 The settings file was edited by hand (or is damaged) and one value is not valid. The app uses the default value for it instead, so nothing breaks. To fix it for good, open **⚙ Options**, check the values and press **Save**.
 
-**One link keeps failing.**
-Usually the video is private, deleted, age-restricted or blocked in your country.
+**Some links failed.**
+Press **↻ Retry failed links** (or **Download list** again). If one keeps failing, the video is usually private, deleted, age-restricted or blocked in your country.
+
+**A search (`? Artist - Song`) picked the wrong video.**
+In `links.txt`, replace that line with the right link. Delete the wrong song and download again.
+
+**A song sounds too quiet or too loud.**
+Press **Even volume**. If you want all songs quieter or louder, change **Target volume** in Options and press it again. To go back to the original volume of every song: `python -m machinery volume --undo`.
 
 **A song has a wrong name.**
-See [Fixing a wrong name](#9-fixing-a-wrong-name).
+See [Fixing a wrong name](#12-fixing-a-wrong-name).
 
 **Trimming left hiss or noise at the ends.**
 In Options, set "Silence is below" to -40. Then, in PowerShell in the app's folder, trim that song again:
@@ -341,20 +433,24 @@ Open PowerShell in the app's folder and run `python "songs download.pyw"`: any e
 
 ---
 
-## 11. For advanced users: the command line
+## 14. For advanced users: the command line
 
 Everything the buttons do can also be run from PowerShell, for example to automate it. The commands use the same options and language as the app. Open PowerShell **in the app's folder** (the one with `songs download.pyw`):
 
 ```
 python -m machinery download        same as "Download list"
 python -m machinery trim            same as "Trim silence"
+python -m machinery volume          same as "Even volume"
 python -m machinery lyrics          same as "Add lyrics"
+python -m machinery check           same as "Check library" (only the report)
 python -m machinery fix-names       see "Fixing a wrong name"
 ```
 
 Extra choices:
 
 ```
+python -m machinery download --retry-failed
+    only the links that failed last time
 python -m machinery trim --dry-run
     only shows what it would do; changes nothing
 python -m machinery trim --threshold -40 --keep-before 0.1 --keep-after 1.0
@@ -369,13 +465,19 @@ python -m machinery lyrics --dry-run
     only looks up and reports
 python -m machinery lyrics --input "music\Artist - Song.mp3" --redo
     replaces ONE song's lyrics (if nothing is found, the old ones stay)
+python -m machinery volume --target -16 --dry-run
+    shows what evening to another target would do; changes nothing
+python -m machinery volume --undo
+    puts every song back to its original volume
+python -m machinery check --square-covers --remove-copies
+    the report, then both fixes (without asking)
 ```
 
 Add `--help` to any command to see all its choices.
 
 ---
 
-## 12. What's in the folder
+## 15. What's in the folder
 
 ```
 songs download.pyw   the app: double-click it
@@ -383,7 +485,7 @@ README.md            this manual
 LEEME.md             this manual in Spanish
 LICENSE              the license (see "About")
 links.txt            your links, one per line (created the first time)
-music\               your songs; each playlist gets its own folder
+music\               your songs; each playlist gets its own folder (with a .m3u8 file)
 machinery\           everything the app needs to work
 ```
 
@@ -392,18 +494,18 @@ You never need to open `machinery`, but don't delete it. Inside it:
 - **`data\`** holds your settings and records. It is created by itself and is personal:
   - `settings.json`: your options and language;
   - `downloaded.txt` and `playlist_archives\`: which songs were already downloaded. **Keep them:** they are how the app skips what is done;
-  - `failed.txt`: links that failed in the last "Download list";
+  - `failed.txt`: links that failed in the last "Download list" (what **↻ Retry failed links** uses);
   - `lyrics_not_found.txt`: songs without lyrics after the last search;
   - `logs\`: one log per task, deleted after 7 days;
   - `temp\`: work files while downloading (normally empty).
-- **`corrections.py`** holds your hand-made fixes (sections 8 and 9).
-- **The rest** is the program itself (`core\` downloads, trims and finds lyrics; `gui\` is the window; `cli\` is the command line; `i18n\` holds the texts in both languages; `tests\` checks that everything works).
+- **`corrections.py`** holds your hand-made fixes (sections 10 and 12).
+- **The rest** is the program itself (`core\` downloads, searches, trims, evens the volume, finds lyrics and checks the library; `gui\` is the window; `cli\` is the command line; `i18n\` holds the texts in both languages; `tests\` checks that everything works).
 
 ### For developers
 
 Each folder and file inside `machinery` starts with a short explanation of what it does; `machinery\__init__.py` is the overview.
 
-The automated tests check the whole app (naming rules, settings, translations, trimming, downloads from a local test server, the command line and the window) without touching your songs or needing the internet. Run them from the app's folder:
+The automated tests check the whole app (naming rules, search choices, settings, translations, trimming, volume changes, covers, the library check, downloads from a local test server, the command line and the window) without touching your songs or needing the internet. Run them from the app's folder:
 
 ```
 python -m pip install pytest
@@ -414,7 +516,7 @@ The full run takes under a minute. `python -m pytest machinery -m "not slow and 
 
 ---
 
-## 13. About
+## 16. About
 
 **Use it responsibly.** YouTube's Terms of Service only allow downloading through YouTube's own features. Downloading your own videos or freely licensed music is fine; for anything else, you are responsible for how you use this program.
 

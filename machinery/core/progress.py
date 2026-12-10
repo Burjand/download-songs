@@ -81,13 +81,14 @@ class Summary:
         self.counts = Counter()
         self.failed_links: list[str] = []
         self.new_files: list[Path] = []
+        self.report = None  # what "Check library" found (a LibraryReport)
 
     def _problems(self) -> list[str]:
         c = self.counts
         problems = []
         if self.failed_links:
             problems.append(N(len(self.failed_links), "{n} link failed", "{n} links failed"))
-        errors = c["trim_errors"] + c["lyrics_errors"] + c["errors"]
+        errors = c["trim_errors"] + c["volume_errors"] + c["lyrics_errors"] + c["errors"]
         if errors:
             problems.append(N(errors, "{n} error", "{n} errors"))
         if c["no_sound"]:

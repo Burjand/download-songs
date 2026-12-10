@@ -5,13 +5,12 @@ trim.py - cutting the silence at the start and end of each song.
   2. find the first and last window louder than the threshold
   3. cut there, keeping a small margin, WITHOUT re-encoding (no quality loss)
   4. mark the file as trimmed, so later runs skip it instantly
-Several files are processed at the same time (see _run_in_parallel).
+Several files are processed at the same time (see parallel.py).
 """
 
 import os
 import shutil
 import subprocess
-from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -20,15 +19,13 @@ import numpy as np
 from ..i18n import N, T
 from ..processes import run_quiet
 from ..settings import music_dir
+from .parallel import MAX_WORKERS, Result, run_jobs
 from .progress import NO_CANCEL, CancelToken, Reporter, Summary
 from .tags import is_marked_trimmed, mark_trimmed, read_tags
 
 ANALYSIS_RATE = 22050  # Hz; loudness detection doesn't need full bandwidth
 WINDOW = 0.010         # seconds per loudness window
 MIN_TRIM = 0.25        # files where less than this would be removed are left as they are
-# Several files at once: each one waits mostly on its own ffmpeg process, so
-# threads are enough. More than 4 rarely helps (the disk becomes the limit).
-MAX_WORKERS = min(4, os.cpu_count() or 1)
 
 
 # ----------------------------------------------------------------------------
@@ -99,16 +96,6 @@ class _Job:
     rel: Path
 
 
-@dataclass
-class _Result:
-    """What happened to one file. Workers return these instead of reporting
-    themselves, so all counting and logging happens on one thread."""
-    rel: Path
-    count: str    # which counter to increase in the Summary
-    level: str    # log level
-    message: str
-
-
 def trim(files: list[Path] | None, settings: dict, rep: Reporter = Reporter(),
          cancel: CancelToken = NO_CANCEL, summary: Summary | None = None,
          base: Path | None = None, output: Path | None = None, dry_run: bool = False,
@@ -137,8 +124,11 @@ def trim(files: list[Path] | None, settings: dict, rep: Reporter = Reporter(),
             + (T(" (DRY RUN)") if dry_run else ""))
     rep.file_progress(None)
     jobs = _jobs_to_do(files, base, output, redo, rep, summary, cancel)
-    _run_in_parallel(jobs, len(files) - len(jobs), len(files), settings, mark, output, dry_run,
-                     workers, rep, summary, cancel)
+    run_jobs(jobs, lambda job: _trim_one(job, settings, mark, output, dry_run),
+             describe=lambda job: str(job.rel),
+             progress_text=lambda i, n: T("Trimming silence · file {i} of {n}", i=i, n=n),
+             finished=len(files) - len(jobs), total=len(files),
+             rep=rep, summary=summary, cancel=cancel, workers=workers)
     c = summary.counts
     rep.log(T("Trimming done: {trimmed} trimmed, {untouched} had no silence, "
               "{already} already done, {silent} silent, {errors} errors",
@@ -170,40 +160,7 @@ def _jobs_to_do(files: list[Path], base: Path, output: Path | None, redo: bool,
     return jobs
 
 
-def _run_in_parallel(jobs: list[_Job], finished: int, total: int, settings: dict, mark: str,
-                     output: Path | None, dry_run: bool, workers: int,
-                     rep: Reporter, summary: Summary, cancel: CancelToken) -> None:
-    """Trim the jobs, up to `workers` at a time; report each result as it arrives.
-
-    Cancel: no new file is started, the files already being trimmed finish
-    (each one is written all at once, see cut()), then Cancelled is raised."""
-    waiting = iter(jobs)
-    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-        running = set()
-
-        def start_next():
-            job = next(waiting, None)
-            if job is not None and not cancel.is_set():
-                running.add(pool.submit(_trim_one, job, settings, mark, output, dry_run))
-                rep.item(str(job.rel))
-
-        for _ in range(max(1, workers)):
-            start_next()
-        while running:
-            done, running = wait(running, return_when=FIRST_COMPLETED)
-            for future in done:
-                result = future.result()
-                summary.counts[result.count] += 1
-                if result.message:
-                    rep.log(result.message, result.level)
-                finished += 1
-                rep.task(T("Trimming silence · file {i} of {n}", i=finished, n=total),
-                         finished / max(total, 1))
-                start_next()
-    cancel.check()
-
-
-def _trim_one(job: _Job, settings: dict, mark: str, output: Path | None, dry_run: bool) -> _Result:
+def _trim_one(job: _Job, settings: dict, mark: str, output: Path | None, dry_run: bool) -> Result:
     """One file, on a worker thread: measure, cut, mark. Never reports directly."""
     rel, threshold = job.rel, settings["silence_threshold_db"]
     try:
@@ -211,7 +168,7 @@ def _trim_one(job: _Job, settings: dict, mark: str, output: Path | None, dry_run
         duration = len(samples) / ANALYSIS_RATE
         sound = find_sound(samples, threshold)
         if sound is None:
-            return _Result(rel, "no_sound", "warning",
+            return Result("no_sound", "warning",
                            T("{name}: no sound above {threshold} dBFS, skipped (broken download?)",
                              name=rel, threshold=threshold))
         start = max(0.0, sound[0] - settings["keep_before"])
@@ -220,15 +177,15 @@ def _trim_one(job: _Job, settings: dict, mark: str, output: Path | None, dry_run
         if cut_start + cut_end < MIN_TRIM:
             if not dry_run:
                 _mark_untouched(job.src, job.dst, output, mark)
-            return _Result(rel, "untouched", "detail", T("{name}: nothing to trim", name=rel))
+            return Result("untouched", "detail", T("{name}: nothing to trim", name=rel))
         what = T("-{start:.2f}s start, -{end:.2f}s end ({old:.1f}s -> {new:.1f}s)",
                  start=cut_start, end=cut_end, old=duration, new=end - start)
         if not dry_run:
             job.dst.parent.mkdir(parents=True, exist_ok=True)
             cut(job.src, job.dst, start, end, mark)
-        return _Result(rel, "trimmed", "success",
+        return Result("trimmed", "success",
                        T("{name}: would trim {what}" if dry_run else "{name}: trimmed {what}",
                          name=rel, what=what))
     except (subprocess.CalledProcessError, OSError) as e:
         err = e.stderr.decode(errors="replace").strip() if getattr(e, "stderr", None) else str(e)
-        return _Result(rel, "trim_errors", "error", T("{name}: ERROR {error}", name=rel, error=err))
+        return Result("trim_errors", "error", T("{name}: ERROR {error}", name=rel, error=err))

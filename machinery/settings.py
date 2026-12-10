@@ -28,11 +28,14 @@ DEFAULT_SETTINGS = {
     "pause_min": 3,                      # random pause between downloads (seconds)
     "pause_max": 8,
     "add_pasted_links_to_file": False,
-    "full_treatment_for_pasted": True,   # the "also trim and add lyrics" checkbox
+    "full_treatment_for_pasted": True,   # the "also trim, even volume, add lyrics" checkbox
+    "square_covers": True,               # keep the centre square of each cover
     "silence_threshold_db": -50.0,
     "keep_before": 0.10,
     "keep_after": 0.50,
     "replace_existing_lyrics": False,
+    "even_volume": True,                 # part of "Do everything" and the pasted-link treatment
+    "target_loudness": -14.0,            # LUFS; YouTube and Spotify play music at about -14
     "show_log": True,
     "language": "",                      # "en" or "es"; "" = follow Windows until chosen
 }
@@ -99,6 +102,13 @@ def _keep(high: float):
     return rule
 
 
+def _loudness(value) -> float:
+    number = _number_between(value, -30, -6)
+    if number is None:
+        raise SettingsError(T("Target volume: between -30 and -6 LUFS."))
+    return number
+
+
 def _yes_no(key: str):
     def rule(value) -> bool:
         if not isinstance(value, bool):
@@ -124,10 +134,13 @@ RULES = {
     "pause_max": _pause,
     "add_pasted_links_to_file": _yes_no("add_pasted_links_to_file"),
     "full_treatment_for_pasted": _yes_no("full_treatment_for_pasted"),
+    "square_covers": _yes_no("square_covers"),
     "silence_threshold_db": _threshold,
     "keep_before": _keep(5),
     "keep_after": _keep(10),
     "replace_existing_lyrics": _yes_no("replace_existing_lyrics"),
+    "even_volume": _yes_no("even_volume"),
+    "target_loudness": _loudness,
     "show_log": _yes_no("show_log"),
     "language": _one_of("language", LANGUAGES),
 }

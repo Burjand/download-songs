@@ -5,10 +5,14 @@ file name, and an RSS feed as a playlist, so the whole pipeline runs for real:
 download, convert to MP3, naming, tags, records, playlists, Cancel.
 """
 
+import importlib
+import re
+
 import pytest
 
 from machinery import paths
 from machinery.core.download import download
+from machinery.core.links import failed_links
 from machinery.core.progress import Cancelled, CancelToken, Reporter
 from machinery.core.tags import read_tags, tag_text
 from machinery.settings import DEFAULT_SETTINGS
@@ -94,6 +98,85 @@ def test_a_broken_item_does_not_stop_the_playlist(test_server, app_dirs):
     summary = download([url], FAST)
     assert summary.failed_links == [url]                     # reported...
     assert any("Track One" in s for s in songs(app_dirs / "music"))  # ...but the good song is there
+
+
+# --- playlist order (.m3u8) -------------------------------------------------------------------
+def m3u8_songs(folder):
+    [playlist] = folder.glob("*.m3u8")
+    assert playlist.name == folder.name + ".m3u8"
+    lines = playlist.read_text(encoding="utf-8").splitlines()
+    assert lines[0] == "#EXTM3U" and all(re.fullmatch(r"#EXTINF:\d+,.+", l) for l in lines[1::2])
+    return lines[2::2]
+
+
+def test_a_playlist_folder_gets_its_order_from_youtube(test_server, app_dirs):
+    download([test_server.base + "reversed_playlist.xml"], FAST)
+    [folder] = [p for p in (app_dirs / "music").iterdir() if p.is_dir()]
+    assert m3u8_songs(folder) == ["Playlist Artist - Track Two.mp3",   # YouTube's order,
+                                  "Playlist Artist - Track One.mp3"]   # not by name
+
+
+def test_the_order_file_is_rewritten_even_when_nothing_is_new(test_server, app_dirs, make_mp3):
+    download([test_server.base + "reversed_playlist.xml"], FAST)
+    [folder] = [p for p in (app_dirs / "music").iterdir() if p.is_dir()]
+    (folder / (folder.name + ".m3u8")).unlink()
+    make_mp3(folder / "Extra Song.mp3", sound=1)
+    download([test_server.base + "reversed_playlist.xml"], FAST)
+    # a song that is no longer in the playlist goes at the end
+    assert m3u8_songs(folder)[-1] == "Extra Song.mp3"
+
+
+# --- "? Artist - Song" search lines -----------------------------------------------------------
+@pytest.fixture
+def fake_search(monkeypatch, test_server):
+    """YouTube search answered by the test server: the music video first,
+    then the "Official Audio" upload, which should be picked."""
+    searched = []
+
+    def search_youtube(query, options):
+        searched.append(query)
+        if "nothing" in query:
+            return []
+        return [{"url": test_server.song_url(FIRST, "video"), "title": "Test Artist - First Song (Official Video)",
+                 "channel": "Test Artist", "duration": 2},
+                {"url": test_server.song_url(SAME_NAME_OTHER_VIDEO, "audio"),
+                 "title": "Test Artist - First Song [Official Audio]", "channel": "Test Artist", "duration": 2}]
+
+    monkeypatch.setattr(importlib.import_module("machinery.core.download"), "search_youtube", search_youtube)
+    return searched
+
+
+def test_a_search_line_downloads_the_best_match(fake_search, test_server, app_dirs):
+    found = []
+    summary = download(["? Test Artist - First Song"], FAST, on_found=lambda line, url: found.append((line, url)))
+    assert fake_search == ["Test Artist - First Song"]
+    assert songs(app_dirs / "music") == ["Test Artist - First Song.mp3"]
+    tags = read_tags(app_dirs / "music" / "Test Artist - First Song.mp3")
+    assert "?v=audio" in str(tags["TXXX:purl"])               # the audio upload, not the video
+    assert found == [("? Test Artist - First Song", test_server.song_url(SAME_NAME_OTHER_VIDEO, "audio"))]
+    assert summary.counts["searched"] == 1 and summary.failed_links == []
+
+
+def test_a_search_with_no_results_fails_and_can_be_retried(fake_search, app_dirs):
+    found = []
+    summary = download(["? nothing like this"], FAST, on_found=lambda line, url: found.append(url))
+    assert summary.failed_links == ["? nothing like this"] and found == []
+    assert failed_links() == ["? nothing like this"]
+
+
+def test_an_empty_search_fails_without_searching(fake_search):
+    summary = download(["? "], FAST)
+    assert summary.failed_links == ["? "] and fake_search == []
+
+
+# --- retrying failed links --------------------------------------------------------------------
+def test_retrying_keeps_only_what_still_fails(test_server, app_dirs):
+    bad, good = test_server.song_url("missing.webm"), test_server.song_url(SECOND)
+    paths.FAILED_FILE.parent.mkdir(parents=True, exist_ok=True)
+    paths.FAILED_FILE.write_text(f"{bad}\n{good}\n", encoding="utf-8")
+    download(failed_links(), FAST)
+    assert failed_links() == [bad]
+    assert songs(app_dirs / "music") == ["Second Artist - Second Song.mp3"]
 
 
 class CancelAfterFirstSong(Reporter):

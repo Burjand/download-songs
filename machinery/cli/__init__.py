@@ -4,7 +4,9 @@ cli - the command line. Run it from the main folder (the one with
 
     python -m machinery download     = the "Download list" button
     python -m machinery trim         = the "Trim silence" button
+    python -m machinery volume       = the "Even volume" button
     python -m machinery lyrics       = the "Add lyrics" button
+    python -m machinery check        = the "Check library" button
     python -m machinery fix-names    fix names listed in machinery\corrections.py
 
 Add --help after any command to see its options. The commands use the same
@@ -22,9 +24,9 @@ import sys
 from ..i18n import T, init_language
 from ..requirements import PIP_COMMAND, missing_required
 from ..settings import load_settings
-from . import download, fix_names, lyrics, trim
+from . import check, download, fix_names, lyrics, trim, volume
 
-COMMANDS = (download, trim, lyrics, fix_names)
+COMMANDS = (download, trim, volume, lyrics, check, fix_names)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -35,7 +37,8 @@ def main(argv: list[str] | None = None) -> int:
         print(problem, file=sys.stderr)
     parser = argparse.ArgumentParser(
         prog="python -m machinery",
-        description=T("Download songs from YouTube as MP3s, trim the silence and add lyrics."))
+        description=T("Download songs from YouTube as MP3s, trim the silence, even the volume "
+                      "and add lyrics."))
     subparsers = parser.add_subparsers(dest="command", required=True, metavar="command")
     for command in COMMANDS:
         command.add_parser(subparsers, settings)

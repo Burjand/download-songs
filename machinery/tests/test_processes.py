@@ -24,6 +24,11 @@ def test_programs_never_inherit_our_streams(monkeypatch):
     assert all(kw["creationflags"] == processes.NO_WINDOW for kw in seen)
 
 
+def test_run_quiet_can_send_data_through_a_pipe():
+    code = "import sys; sys.stdout.write(sys.stdin.read().upper())"
+    assert processes.run_quiet([sys.executable, "-c", code], input=b"abc").stdout == b"ABC"
+
+
 def test_run_quiet_captures_output_and_raises_on_failure():
     done = processes.run_quiet([sys.executable, "-c", "print('hi')"], text=True)
     assert done.stdout.strip() == "hi"

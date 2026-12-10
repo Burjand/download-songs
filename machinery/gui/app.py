@@ -2,8 +2,9 @@
 app.py - the main window.
 
     header       title, language button, ⚙ Options, ?
-    links        which links file; paste a single link
-    actions      Download list, Trim silence, Add lyrics, Do everything
+    links        which links file; paste a link or "? Artist - Song"
+    actions      Download list, Trim silence, Even volume, Add lyrics, Do everything
+    tools        Retry failed links, Check library
     progress     task line, current file, Total and File bars
     log          what happens under the hood (can be hidden)
     bottom       status line, Open music folder, Cancel
@@ -21,6 +22,7 @@ from tkinter import filedialog, messagebox, ttk
 import yt_dlp.version
 
 from .. import core
+from ..core.links import is_search, search_words
 from ..i18n import N, T, language, set_language
 from ..logfiles import LOG_KEEP_DAYS, cleanup_old_logs
 from .. import paths
@@ -28,7 +30,8 @@ from ..requirements import program_problems
 from ..settings import links_path, music_dir, save_settings
 from . import APP_NAME
 from .help_window import HelpWindow
-from .helpers import open_folder, shorten
+from .helpers import PlaceholderEntry, open_folder, shorten
+from .library_window import LibraryWindow
 from .options_window import OptionsWindow
 from .runner import TaskRunner
 from .theme import ACCENT_BUTTON, MONO_FONT, SWITCH, Palette, apply_theme, sv_ttk, windows_dark_mode
@@ -49,6 +52,7 @@ class App:
         self._texts: list[tuple[tk.Misc, object]] = []
         self._idle_task = "Ready"   # English key of the task line when idle
         self._last_result = None    # (Summary, cancelled) of the last task
+        self._after_task = None     # called with the Summary when the current task ends well
         self.help_win: HelpWindow | None = None
 
         root.title(T(APP_NAME))
@@ -84,10 +88,13 @@ class App:
         self.log(T("Language: English"), "detail")
 
     def _apply_language(self):
+        """Re-label everything (also after Options change a text, e.g. "Do everything")."""
         self.root.title(T(APP_NAME))
         for widget, make in self._texts:
             widget.configure(text=make())
+        self.url_entry.set_placeholder(T("a YouTube link, or  ? Artist - Song"))
         self._refresh_links_label()
+        self._refresh_retry()
         if not self.runner.busy:  # while a task runs, the engine's next message updates these
             self.task_var.set(T(self._idle_task))
             if self._last_result:
@@ -105,14 +112,15 @@ class App:
         self._build_header(f)
         self._build_links(f)
         self._build_actions(f)
-        ttk.Separator(f).grid(row=6, column=0, columnspan=3, sticky="ew", pady=14)
+        ttk.Separator(f).grid(row=7, column=0, columnspan=3, sticky="ew", pady=14)
         self._build_progress(f)
         self._build_log(f)
         self._build_bottom(f)
         self._busy_widgets = [self.options_btn, self.choose_btn, self.default_btn, self.url_entry,
                               self.paste_btn, self.full_chk, self.btn_download, self.btn_trim,
-                              self.btn_lyrics, self.btn_all]
+                              self.btn_volume, self.btn_lyrics, self.btn_all, self.btn_retry, self.btn_check]
         self._refresh_links_label()
+        self._refresh_retry()
         self.root.minsize(620, 0)
 
     def _build_header(self, f):
@@ -138,9 +146,10 @@ class App:
         self.default_btn = self.tr(ttk.Button(lf, command=self.default_links), "Default")
         self.default_btn.pack(side="left", padx=(6, 0))
 
-        self.tr(ttk.Label(f), "Paste a link:").grid(row=2, column=0, sticky="w", pady=4)
+        self.tr(ttk.Label(f), "Link or search:").grid(row=2, column=0, sticky="w", pady=4)
         self.url_var = tk.StringVar()
-        self.url_entry = ttk.Entry(f, textvariable=self.url_var)
+        self.url_entry = PlaceholderEntry(f, self.url_var, self.palette.dim,
+                                          T("a YouTube link, or  ? Artist - Song"))
         self.url_entry.grid(row=2, column=1, sticky="ew", padx=8, pady=4)
         self.url_entry.bind("<Return>", lambda e: self.download_pasted())
         self.paste_btn = self.tr(ttk.Button(f, command=self.download_pasted), "Download")
@@ -150,46 +159,60 @@ class App:
             ttk.Checkbutton(f, variable=self.full_var,
                             command=lambda: self._save_setting("full_treatment_for_pasted",
                                                                self.full_var.get())),
-            "also trim and add lyrics")
+            lambda: T("also trim, even volume and add lyrics") if self.settings["even_volume"]
+            else T("also trim and add lyrics"))
         self.full_chk.grid(row=3, column=1, sticky="w", padx=8)
 
     def _build_actions(self, f):
         acts = ttk.Frame(f)
         acts.grid(row=4, column=0, columnspan=3, sticky="ew", pady=(14, 6))
-        for c in range(3):
+        steps = [("btn_download", self.download_list, "Download list"),
+                 ("btn_trim", self.trim, "Trim silence"),
+                 ("btn_volume", self.even_volume, "Even volume"),
+                 ("btn_lyrics", self.lyrics, "Add lyrics")]
+        last = len(steps) - 1
+        for c, (attr, command, text) in enumerate(steps):
             acts.columnconfigure(c, weight=1, uniform="a")
-        self.btn_download = self.tr(ttk.Button(acts, command=self.download_list), "Download list")
-        self.btn_trim = self.tr(ttk.Button(acts, command=self.trim), "Trim silence")
-        self.btn_lyrics = self.tr(ttk.Button(acts, command=self.lyrics), "Add lyrics")
-        for c, b in enumerate((self.btn_download, self.btn_trim, self.btn_lyrics)):
-            b.grid(row=0, column=c, sticky="ew", padx=(0 if c == 0 else 4, 0 if c == 2 else 4))
+            button = self.tr(ttk.Button(acts, command=command), text)
+            button.grid(row=0, column=c, sticky="ew", padx=(0 if c == 0 else 4, 0 if c == last else 4))
+            setattr(self, attr, button)
         self.btn_all = self.tr(ttk.Button(f, style=ACCENT_BUTTON, command=self.do_everything),
-                               "▶   Do everything   (download → trim → lyrics)")
+                               lambda: T("▶   Do everything   (download → trim → volume → lyrics)")
+                               if self.settings["even_volume"]
+                               else T("▶   Do everything   (download → trim → lyrics)"))
         self.btn_all.grid(row=5, column=0, columnspan=3, sticky="ew")
+        tools = ttk.Frame(f)
+        tools.grid(row=6, column=0, columnspan=3, sticky="ew", pady=(6, 0))
+        for c in range(2):
+            tools.columnconfigure(c, weight=1, uniform="t")
+        self.btn_retry = self.tr(ttk.Button(tools, command=self.retry_failed), self._retry_text)
+        self.btn_retry.grid(row=0, column=0, sticky="ew", padx=(0, 4))
+        self.btn_check = self.tr(ttk.Button(tools, command=self.check_library), "Check library…")
+        self.btn_check.grid(row=0, column=1, sticky="ew", padx=(4, 0))
 
     def _build_progress(self, f):
         self.task_var = tk.StringVar(value=T(self._idle_task))
-        ttk.Label(f, textvariable=self.task_var, font=self.bold).grid(row=7, column=0, columnspan=3, sticky="w")
+        ttk.Label(f, textvariable=self.task_var, font=self.bold).grid(row=8, column=0, columnspan=3, sticky="w")
         self.item_var = tk.StringVar(value="")
-        ttk.Label(f, textvariable=self.item_var).grid(row=8, column=0, columnspan=3, sticky="w", pady=(2, 6))
-        self.tr(ttk.Label(f), "Total").grid(row=9, column=0, sticky="w")
+        ttk.Label(f, textvariable=self.item_var).grid(row=9, column=0, columnspan=3, sticky="w", pady=(2, 6))
+        self.tr(ttk.Label(f), "Total").grid(row=10, column=0, sticky="w")
         self.total_bar = ttk.Progressbar(f, maximum=100)
-        self.total_bar.grid(row=9, column=1, sticky="ew", padx=8, pady=3)
+        self.total_bar.grid(row=10, column=1, sticky="ew", padx=8, pady=3)
         self.total_pct = ttk.Label(f, text="", width=18)
-        self.total_pct.grid(row=9, column=2, sticky="w")
-        self.tr(ttk.Label(f), "File").grid(row=10, column=0, sticky="w")
+        self.total_pct.grid(row=10, column=2, sticky="w")
+        self.tr(ttk.Label(f), "File").grid(row=11, column=0, sticky="w")
         self.file_bar = ttk.Progressbar(f, maximum=100)
-        self.file_bar.grid(row=10, column=1, sticky="ew", padx=8, pady=3)
+        self.file_bar.grid(row=11, column=1, sticky="ew", padx=8, pady=3)
         self.file_txt = ttk.Label(f, text="", width=18)
-        self.file_txt.grid(row=10, column=2, sticky="w")
+        self.file_txt.grid(row=11, column=2, sticky="w")
 
     def _build_log(self, f):
         self.show_log_var = tk.BooleanVar(value=self.settings["show_log"])
         self.tr(ttk.Checkbutton(f, variable=self.show_log_var, style=SWITCH, command=self._toggle_log),
-                "Show log").grid(row=11, column=0, columnspan=3, sticky="w", pady=(10, 4))
+                "Show log").grid(row=12, column=0, columnspan=3, sticky="w", pady=(10, 4))
         self.log_frame = ttk.Frame(f)
-        self.log_frame.grid(row=12, column=0, columnspan=3, sticky="nsew")
-        f.rowconfigure(12, weight=1)
+        self.log_frame.grid(row=13, column=0, columnspan=3, sticky="nsew")
+        f.rowconfigure(13, weight=1)
         self.log_frame.columnconfigure(0, weight=1)
         self.log_frame.rowconfigure(0, weight=1)
         p = self.palette
@@ -207,7 +230,7 @@ class App:
 
     def _build_bottom(self, f):
         bottom = ttk.Frame(f)
-        bottom.grid(row=13, column=0, columnspan=3, sticky="ew", pady=(12, 0))
+        bottom.grid(row=14, column=0, columnspan=3, sticky="ew", pady=(12, 0))
         self.status_var = tk.StringVar(value="")
         self.status_lbl = ttk.Label(bottom, textvariable=self.status_var, font=self.bold)
         self.status_lbl.pack(side="left")
@@ -223,6 +246,8 @@ class App:
         links = links_path(self.settings)
         if not links.exists() and not self.settings["links_file"]:
             links.write_text(T("# Paste one YouTube link per line (songs or playlists).\n"
+                               "# Or search by name: start the line with ?   for example:\n"
+                               "#     ? Artist - Song\n"
                                "# Lines starting with # are ignored.\n"), encoding="utf-8")
         self.log(T("Ready · yt-dlp {version} · songs go to {folder}\\",
                    version=yt_dlp.version.__version__, folder=music_dir(self.settings).name), "info")
@@ -257,6 +282,16 @@ class App:
         self._save_setting("links_file", "")
         self._refresh_links_label()
 
+    def _retry_text(self) -> str:
+        n = len(core.failed_links())
+        return N(n, "↻  Retry {n} failed link", "↻  Retry {n} failed links") if n else T("↻  Retry failed links")
+
+    def _refresh_retry(self):
+        """The Retry button shows how many links failed last time (disabled if none)."""
+        self.btn_retry.configure(text=self._retry_text())
+        empty = not core.failed_links()
+        self.btn_retry.state(["disabled"] if empty or self.runner.busy else ["!disabled"])
+
     def _save_setting(self, key, value):
         self.settings[key] = value
         save_settings(self.settings)
@@ -278,15 +313,34 @@ class App:
     # Each action builds a job(reporter, cancel_token, summary) and starts it.
     # The settings are copied first, so changing Options during a task can't
     # affect the task that is running.
+    def _replace_found_searches(self, s):
+        """on_found for the links file: a "? search" line becomes the link it found."""
+        path = links_path(s)
+        return lambda line, url: core.record_found_link(path, line, url)
+
     def download_list(self):
         links = self._links_from_file()
         if links:
             s = dict(self.settings)
-            self._start("Download list", lambda rep, c, summ: core.download(links, s, rep, c, summ))
+            found = self._replace_found_searches(s)
+            self._start("Download list",
+                        lambda rep, c, summ: core.download(links, s, rep, c, summ, on_found=found))
+
+    def retry_failed(self):
+        links = core.failed_links()
+        if links:
+            s = dict(self.settings)
+            found = self._replace_found_searches(s)
+            self._start("Retry failed links",
+                        lambda rep, c, summ: core.download(links, s, rep, c, summ, on_found=found))
 
     def trim(self):
         s = dict(self.settings)
         self._start("Trim silence", lambda rep, c, summ: core.trim(None, s, rep, c, summ))
+
+    def even_volume(self):
+        s = dict(self.settings)
+        self._start("Even volume", lambda rep, c, summ: core.even_volume(None, s, rep, c, summ))
 
     def lyrics(self):
         s = dict(self.settings)
@@ -297,39 +351,84 @@ class App:
         if not links:
             return
         s = dict(self.settings)
+        found = self._replace_found_searches(s)
 
         def job(rep, c, summ):
-            core.download(links, s, rep, c, summ)
+            core.download(links, s, rep, c, summ, on_found=found)
             core.trim(None, s, rep, c, summ)
+            if s["even_volume"]:
+                core.even_volume(None, s, rep, c, summ)
             core.add_lyrics(None, s, rep, c, summ)
         self._start("Do everything", job)
+
+    def _pasted_line(self) -> str | None:
+        """What the paste box asks for: a link, a "? search", or None (nothing to do)."""
+        text = self.url_entry.value().strip()
+        if not text:
+            self.url_entry.focus_set()
+            return None
+        if is_search(text):
+            return f"? {search_words(text)}"
+        if "://" not in text and (" " in text or "." not in text):
+            # words, not a link: offer to search (and teach the "?" shortcut)
+            ask = T('"{words}" is not a link.\n\nSearch YouTube for it and download the best match?\n\n'
+                    "Tip: start with ? to search directly, e.g.  ? Artist - Song", words=text)
+            return f"? {text}" if messagebox.askyesno(T(APP_NAME), ask) else None
+        url = text if "://" in text else "https://" + text
+        if not any(h in url for h in ("youtube.com/", "youtu.be/")):
+            if not messagebox.askyesno(T(APP_NAME), T("This doesn't look like a YouTube link:\n\n"
+                                                      "{url}\n\nTry anyway?", url=url)):
+                return None
+        return url
 
     def download_pasted(self):
         if self.runner.busy:
             return
-        url = self.url_var.get().strip()
-        if not url:
-            self.url_entry.focus_set()
+        line = self._pasted_line()
+        if line is None:
             return
-        if "://" not in url:
-            url = "https://" + url
-        if not any(h in url for h in ("youtube.com/", "youtu.be/")):
-            if not messagebox.askyesno(T(APP_NAME), T("This doesn't look like a YouTube link:\n\n"
-                                                      "{url}\n\nTry anyway?", url=url)):
-                return
         s = dict(self.settings)
         full = self.full_var.get()
+        path = links_path(s)
+        found = None
         if s["add_pasted_links_to_file"]:
-            core.add_link_to_file(url, links_path(s))
+            if is_search(line):  # add the link it finds, with the search as a comment
+                found = lambda search, url: core.add_link_to_file(url, path, comment=search)  # noqa: E731
+            else:
+                core.add_link_to_file(line, path)
 
         def job(rep, c, summ):
-            core.download([url], s, rep, c, summ, write_failed_file=False)
+            core.download([line], s, rep, c, summ, write_failed_file=False, on_found=found)
             if full and summ.new_files:
                 new = list(summ.new_files)
                 core.trim(new, s, rep, c, summ)
+                if s["even_volume"]:
+                    core.even_volume(new, s, rep, c, summ)
                 core.add_lyrics(new, s, rep, c, summ, write_not_found_file=False)
-        self.url_var.set("")
-        self._start("Download link + trim + lyrics" if full else "Download link", job)
+        self.url_entry.set_value("")
+        if not full:
+            name = "Download link"
+        elif s["even_volume"]:
+            name = "Download link + trim + volume + lyrics"
+        else:
+            name = "Download link + trim + lyrics"
+        self._start(name, job)
+
+    def check_library(self):
+        s = dict(self.settings)
+
+        def job(rep, c, summ):
+            summ.report = core.check_library(s, rep, c, summ)
+        self._after_task = lambda summary: summary.report and LibraryWindow(self, summary.report)
+        self._start("Check library", job)
+
+    def remove_copies(self, copies):
+        s = dict(self.settings)
+        self._start("Remove copies", lambda rep, c, summ: core.remove_copies(copies, s, rep, c, summ))
+
+    def square_covers(self, files):
+        s = dict(self.settings)
+        self._start("Square covers", lambda rep, c, summ: core.square_covers(files, s, rep, c, summ))
 
     def update_ytdlp(self):
         self._start("Update yt-dlp", lambda rep, c, summ: core.update_ytdlp(rep), cancellable=False)
@@ -364,6 +463,7 @@ class App:
             w.state(["disabled"] if busy else ["!disabled"])
         if not busy:
             self._refresh_links_label()  # re-disables "Default" if appropriate
+            self._refresh_retry()        # ...and "Retry", which also shows the new count
         self.cancel_btn.state(["!disabled"] if busy and cancellable else ["disabled"])
 
     @staticmethod
@@ -396,6 +496,7 @@ class App:
         self.file_txt.configure(text=text or ("" if fraction is None else f"{fraction:.0%}"))
 
     def on_done(self, summary: core.Summary, cancelled: bool):
+        after, self._after_task = self._after_task, None
         self._set_busy(False)
         self._last_result = (summary, cancelled)
         self._show_result(summary, cancelled)
@@ -409,6 +510,8 @@ class App:
         self.item_var.set("")
         if self.close_when_done:
             self.root.destroy()
+        elif after is not None and not cancelled:
+            after(summary)
 
     def _show_result(self, summary: core.Summary, cancelled: bool):
         """The status line, in the current language (re-drawn if the language changes)."""

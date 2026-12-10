@@ -15,16 +15,34 @@ ES = {
     "  (default)": "  (predeterminado)",
     "Choose…": "Elegir…",
     "Default": "Predeterminado",
-    "Paste a link:": "Pega un enlace:",
+    "Link or search:": "Enlace o búsqueda:",
+    "a YouTube link, or  ? Artist - Song": "un enlace de YouTube, o  ? Artista - Canción",
     "Download": "Descargar",
     "also trim and add lyrics": "también recortar y agregar letras",
+    "also trim, even volume and add lyrics": "también recortar, igualar volumen y agregar letras",
     "Download list": "Descargar lista",
     "Trim silence": "Recortar silencio",
+    "Even volume": "Igualar volumen",
     "Add lyrics": "Agregar letras",
     "▶   Do everything   (download → trim → lyrics)": "▶   Hacer todo   (descargar → recortar → letras)",
+    "▶   Do everything   (download → trim → volume → lyrics)":
+        "▶   Hacer todo   (descargar → recortar → volumen → letras)",
     "Do everything": "Hacer todo",
     "Download link": "Descargar enlace",
     "Download link + trim + lyrics": "Descargar enlace + recortar + letras",
+    "Download link + trim + volume + lyrics": "Descargar enlace + recortar + volumen + letras",
+    "↻  Retry failed links": "↻  Reintentar enlaces fallidos",
+    "↻  Retry {n} failed link": "↻  Reintentar {n} enlace fallido",
+    "↻  Retry {n} failed links": "↻  Reintentar {n} enlaces fallidos",
+    "Retry failed links": "Reintentar enlaces fallidos",
+    "Check library…": "Revisar biblioteca…",
+    "Check library": "Revisar biblioteca",
+    "Remove copies": "Quitar copias",
+    "Square covers": "Portadas cuadradas",
+    '"{words}" is not a link.\n\nSearch YouTube for it and download the best match?\n\n'
+    "Tip: start with ? to search directly, e.g.  ? Artist - Song":
+        '"{words}" no es un enlace.\n\n¿Buscarlo en YouTube y descargar el mejor resultado?\n\n'
+        "Consejo: empieza con ? para buscar directamente, p. ej.  ? Artista - Canción",
     "Update yt-dlp": "Actualizar yt-dlp",
     "Ready": "Listo",
     "Done": "Terminado",
@@ -41,8 +59,13 @@ ES = {
     "Deleted {n} log files older than {days} days.": "Se borraron {n} registros de más de {days} días.",
     "The Windows 11 look needs sv-ttk:  {command}": "El aspecto de Windows 11 necesita sv-ttk:  {command}",
     "PROBLEM: ": "PROBLEMA: ",
-    "# Paste one YouTube link per line (songs or playlists).\n# Lines starting with # are ignored.\n":
+    "# Paste one YouTube link per line (songs or playlists).\n"
+    "# Or search by name: start the line with ?   for example:\n"
+    "#     ? Artist - Song\n"
+    "# Lines starting with # are ignored.\n":
         "# Pega un enlace de YouTube por línea (canciones o listas de reproducción).\n"
+        "# O busca por nombre: empieza la línea con ?   por ejemplo:\n"
+        "#     ? Artista - Canción\n"
         "# Las líneas que empiezan con # se ignoran.\n",
     "Choose the links file": "Elige el archivo de enlaces",
     "Text files": "Archivos de texto",
@@ -227,8 +250,8 @@ ES = {
         "winget upgrade --id DenoLand.Deno -e",
 
     # --- command line (python -m machinery ...) ---------------------------
-    "Download songs from YouTube as MP3s, trim the silence and add lyrics.":
-        "Descarga canciones de YouTube como MP3, recorta el silencio y agrega la letra.",
+    "Download songs from YouTube as MP3s, trim the silence, even the volume and add lyrics.":
+        "Descarga canciones de YouTube como MP3, recorta el silencio, iguala el volumen y agrega la letra.",
     'download every link in the links file (the "Download list" button)':
         'descarga todos los enlaces del archivo de enlaces (el botón "Descargar lista")',
     "Downloads every link in the links file into the music folder.":
@@ -273,4 +296,146 @@ ES = {
     "Apply {n} changes? [y/N] ": "¿Aplicar {n} cambios? [s/N] ",
     "Cancelled, nothing changed.": "Cancelado, no se cambió nada.",
     "Done: {fixed} fixed, {errors} errors.": "Terminado: corregidos {fixed}, errores {errors}.",
+
+    # --- search, playlist order, covers ----------------------------------
+    "search": "búsqueda",
+    'Empty search: write the song after the "?", e.g.  ? Artist - Song':
+        'Búsqueda vacía: escribe la canción después del "?", p. ej.  ? Artista - Canción',
+    'Nothing found on YouTube for "{words}".': 'No se encontró nada en YouTube para "{words}".',
+    'Picked: "{title}" ({channel}), {reason}: {url}': 'Elegido: "{title}" ({channel}), {reason}: {url}',
+    "official audio from the artist's Topic channel": 'audio oficial del canal "Tema" del artista',
+    "its title says audio or lyrics": "su título dice audio o letra",
+    "best remaining match": "el mejor de los demás resultados",
+    "Playlist order saved: {name}": "Orden de la lista guardado: {name}",
+    "Couldn't make the cover square: {error}": "No se pudo hacer cuadrada la portada: {error}",
+
+    # --- even volume -------------------------------------------------------
+    "Evening the volume of {n} file to {target} LUFS": "Igualando el volumen de {n} archivo a {target} LUFS",
+    "Evening the volume of {n} files to {target} LUFS": "Igualando el volumen de {n} archivos a {target} LUFS",
+    "Undoing the volume change of {n} file": "Deshaciendo el cambio de volumen de {n} archivo",
+    "Undoing the volume change of {n} files": "Deshaciendo el cambio de volumen de {n} archivos",
+    "Evening volume · file {i} of {n}": "Igualando volumen · archivo {i} de {n}",
+    "Evening volume · done": "Igualando volumen · terminado",
+    "Volume done: {changed} changed, {ok} were right already, {already} already done, "
+    "{skipped} too quiet, {errors} errors":
+        "Volumen terminado: {changed} cambiados, {ok} ya estaban bien, {already} ya hechos, "
+        "{skipped} demasiado bajos, {errors} errores",
+    "{change:+.1f} dB ({before:.1f} -> {after:.1f} LUFS)": "{change:+.1f} dB ({before:.1f} -> {after:.1f} LUFS)",
+    ", limited so it doesn't distort": ", limitado para que no se distorsione",
+    "{name}: {what}": "{name}: {what}",
+    "{name}: would change {what}": "{name}: cambiaría {what}",
+    "{name}: already at the right volume ({loudness:.1f} LUFS)":
+        "{name}: ya tiene el volumen correcto ({loudness:.1f} LUFS)",
+    "{name}: too quiet to measure, left as it is (broken download?)":
+        "{name}: demasiado bajo para medirlo, se deja igual (¿descarga dañada?)",
+    "{name}: volume back to the original ({change:+.1f} dB)": "{name}: volumen original de nuevo ({change:+.1f} dB)",
+    "Volume": "Volumen",
+    'Even the volume in "Do everything" and for pasted links':
+        'Igualar el volumen en "Hacer todo" y en los enlaces pegados',
+    "Target volume:": "Volumen objetivo:",
+    "  LUFS   (YouTube and Spotify: about -14; lower = quieter)":
+        "  LUFS   (YouTube y Spotify: cerca de -14; más bajo = más suave)",
+    "Target volume: between -30 and -6 LUFS.": "Volumen objetivo: entre -30 y -6 LUFS.",
+    "Square covers (keep the centre of the video picture)":
+        "Portadas cuadradas (conserva el centro de la imagen del video)",
+
+    # --- check library -----------------------------------------------------
+    "Checking {n} song in {folder}\\": "Revisando {n} canción en {folder}\\",
+    "Checking {n} songs in {folder}\\": "Revisando {n} canciones en {folder}\\",
+    "Checking library · song {i} of {n}": "Revisando biblioteca · canción {i} de {n}",
+    "Checking library · done": "Revisando biblioteca · terminado",
+    "{n} song is also in a playlist folder:": "{n} canción también está en la carpeta de una lista:",
+    "{n} songs are also in a playlist folder:": "{n} canciones también están en la carpeta de una lista:",
+    "{n} song without lyrics:": "{n} canción sin letra:",
+    "{n} songs without lyrics:": "{n} canciones sin letra:",
+    "{n} song not trimmed yet:": "{n} canción sin recortar todavía:",
+    "{n} songs not trimmed yet:": "{n} canciones sin recortar todavía:",
+    "{n} song with its volume not evened yet:": "{n} canción sin el volumen igualado todavía:",
+    "{n} songs with their volume not evened yet:": "{n} canciones sin el volumen igualado todavía:",
+    "{n} song without a cover:": "{n} canción sin portada:",
+    "{n} songs without a cover:": "{n} canciones sin portada:",
+    "{n} song with a cover that isn't square:": "{n} canción con una portada que no es cuadrada:",
+    "{n} songs with a cover that isn't square:": "{n} canciones con una portada que no es cuadrada:",
+    "{n} song that can't be read:": "{n} canción que no se puede leer:",
+    "{n} songs that can't be read:": "{n} canciones que no se pueden leer:",
+    "Everything looks good.": "Todo se ve bien.",
+    "Couldn't move the copies to the Recycle Bin: {error}":
+        "No se pudieron mover las copias a la Papelera de reciclaje: {error}",
+    "To the Recycle Bin: {name}": "A la Papelera de reciclaje: {name}",
+    "Removing copies · done": "Quitando copias · terminado",
+    "Making {n} cover square": "Haciendo cuadrada {n} portada",
+    "Making {n} covers square": "Haciendo cuadradas {n} portadas",
+    "Square covers · song {i} of {n}": "Portadas cuadradas · canción {i} de {n}",
+    "Square covers · done": "Portadas cuadradas · terminado",
+    "{name}: cover made square": "{name}: portada cuadrada",
+    "{app} · Check library": "{app} · Revisar biblioteca",
+    "All {n} songs look good.": "Las {n} canciones se ven bien.",
+    "{n} song checked. What needs attention:": "{n} canción revisada. Lo que necesita atención:",
+    "{n} songs checked. What needs attention:": "{n} canciones revisadas. Lo que necesita atención:",
+    "Nothing to do: every song is trimmed, evened and has lyrics and a square cover, "
+    "and there are no extra copies.":
+        "Nada que hacer: todas las canciones están recortadas, con el volumen igualado, con letra y "
+        "portada cuadrada, y no hay copias de más.",
+    "{n} song is also in a playlist folder": "{n} canción también está en la carpeta de una lista",
+    "{n} songs are also in a playlist folder": "{n} canciones también están en la carpeta de una lista",
+    "{n} song with a cover that isn't square": "{n} canción con una portada que no es cuadrada",
+    "{n} songs with a cover that isn't square": "{n} canciones con una portada que no es cuadrada",
+    "{n} song not trimmed yet": "{n} canción sin recortar todavía",
+    "{n} songs not trimmed yet": "{n} canciones sin recortar todavía",
+    "{n} song with its volume not evened yet": "{n} canción sin el volumen igualado todavía",
+    "{n} songs with their volume not evened yet": "{n} canciones sin el volumen igualado todavía",
+    "{n} song without lyrics": "{n} canción sin letra",
+    "{n} songs without lyrics": "{n} canciones sin letra",
+    "{n} song without a cover": "{n} canción sin portada",
+    "{n} songs without a cover": "{n} canciones sin portada",
+    "{n} song that can't be read": "{n} canción que no se puede leer",
+    "{n} songs that can't be read": "{n} canciones que no se pueden leer",
+    "The same video is in the main folder and in a playlist folder. The playlist copy keeps the "
+    'playlist complete, so the main-folder copy can go: "Send … to the Recycle Bin" '
+    "(you can restore it from there).":
+        "El mismo video está en la carpeta principal y en la carpeta de una lista. La copia de la lista "
+        'la mantiene completa, así que la copia de la carpeta principal puede irse: "Enviar … a la '
+        'Papelera de reciclaje" (puedes recuperarla desde ahí).',
+    '"Make … square" keeps the centre of the picture. The sound is not touched.':
+        '"Hacer … cuadrada(s)" conserva el centro de la imagen. El sonido no se toca.',
+    'Press "Trim silence".': 'Presiona "Recortar silencio".',
+    'Press "Even volume".': 'Presiona "Igualar volumen".',
+    'Press "Add lyrics". Songs the lyrics database doesn\'t know stay without them.':
+        'Presiona "Agregar letras". Las canciones que la base de datos de letras no conoce se quedan sin ella.',
+    "The video had no picture, or the song wasn't downloaded with this app.":
+        "El video no tenía imagen, o la canción no se descargó con esta app.",
+    "The file may be damaged: download it again.": "El archivo puede estar dañado: descárgalo de nuevo.",
+    "Send {n} copy to the Recycle Bin": "Enviar {n} copia a la Papelera de reciclaje",
+    "Send {n} copies to the Recycle Bin": "Enviar {n} copias a la Papelera de reciclaje",
+    "Make {n} cover square": "Hacer cuadrada {n} portada",
+    "Make {n} covers square": "Hacer cuadradas {n} portadas",
+    "Send {n} main-folder copy to the Recycle Bin?\n\nIts playlist copy stays. "
+    "You can restore it from the Recycle Bin.":
+        "¿Enviar {n} copia de la carpeta principal a la Papelera de reciclaje?\n\nSu copia de la lista "
+        "se queda. Puedes recuperarla desde la Papelera de reciclaje.",
+    "Send {n} main-folder copies to the Recycle Bin?\n\nTheir playlist copies stay. "
+    "You can restore them from the Recycle Bin.":
+        "¿Enviar {n} copias de la carpeta principal a la Papelera de reciclaje?\n\nSus copias de las "
+        "listas se quedan. Puedes recuperarlas desde la Papelera de reciclaje.",
+
+    # --- command line (newer commands) -------------------------------------
+    "only the links that failed last time (machinery\\data\\failed.txt)":
+        "solo los enlaces que fallaron la última vez (machinery\\data\\failed.txt)",
+    "{n} link failed last time": "{n} enlace falló la última vez",
+    "{n} links failed last time": "{n} enlaces fallaron la última vez",
+    'make every song about equally loud (the "Even volume" button)':
+        'deja todas las canciones con un volumen parecido (el botón "Igualar volumen")',
+    "Make every song about equally loud, without re-encoding.":
+        "Deja todas las canciones con un volumen parecido, sin volver a codificarlas.",
+    "target loudness, LUFS": "volumen objetivo, LUFS",
+    "put the songs back to their original volume": "regresa las canciones a su volumen original",
+    'report what needs doing in the music folder (the "Check library" button)':
+        'informa qué falta en la carpeta de música (el botón "Revisar biblioteca")',
+    "Report copies, missing lyrics, untrimmed songs, uneven volume and missing or non-square covers.":
+        "Informa copias, letras faltantes, canciones sin recortar, volumen sin igualar y portadas "
+        "faltantes o no cuadradas.",
+    "send main-folder copies of songs that are also in a playlist folder to the Recycle Bin":
+        "envía a la Papelera de reciclaje las copias de la carpeta principal de canciones que también "
+        "están en la carpeta de una lista",
+    "make the covers that aren't square square": "hace cuadradas las portadas que no lo son",
 }

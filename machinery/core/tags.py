@@ -28,16 +28,22 @@ def tag_text(tags: ID3, frame_id: str) -> str:
 
 
 # --- which video a file came from --------------------------------------------
+def source_links(tags: ID3) -> set[str]:
+    """The video's web address that yt-dlp stores inside every MP3 it makes
+    (tags "purl" and "comment")."""
+    stored = [t for f in tags.getall("TXXX:purl") for t in f.text]
+    stored += [t for f in tags.getall("TXXX:comment") for t in f.text]
+    stored += [t for f in tags.getall("COMM") for t in f.text]
+    return {t.strip() for t in stored if t.strip()}
+
+
 def holds_video(path: Path, info: dict) -> bool:
-    """Does this MP3 already contain that video? yt-dlp stores the video's web
-    address inside every MP3 it makes (tags "purl" and "comment")."""
+    """Does this MP3 already contain that video?"""
     try:
         tags = ID3(path)
     except Exception:
         return False
-    stored = [t for f in tags.getall("TXXX:purl") for t in f.text]
-    stored += [t for f in tags.getall("COMM") for t in f.text]
-    return any(t == info.get("webpage_url") or info["id"] in t for t in stored)
+    return any(t == info.get("webpage_url") or info["id"] in t for t in source_links(tags))
 
 
 # --- trimmed mark -------------------------------------------------------------

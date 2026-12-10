@@ -30,10 +30,13 @@ class OptionsWindow(tk.Toplevel):
             "pause_min": tk.StringVar(value=str(s["pause_min"])),
             "pause_max": tk.StringVar(value=str(s["pause_max"])),
             "add_pasted_links_to_file": tk.BooleanVar(value=s["add_pasted_links_to_file"]),
+            "square_covers": tk.BooleanVar(value=s["square_covers"]),
             "silence_threshold_db": tk.StringVar(value=str(s["silence_threshold_db"])),
             "keep_before": tk.StringVar(value=str(s["keep_before"])),
             "keep_after": tk.StringVar(value=str(s["keep_after"])),
             "replace_existing_lyrics": tk.BooleanVar(value=s["replace_existing_lyrics"]),
+            "even_volume": tk.BooleanVar(value=s["even_volume"]),
+            "target_loudness": tk.StringVar(value=str(s["target_loudness"])),
         }
         self._build()
         self.grab_set()
@@ -73,6 +76,8 @@ class OptionsWindow(tk.Toplevel):
         row("Pause between downloads:", pause)
         row("", ttk.Checkbutton(f, text=T("Add pasted links to the links file"),
                                 variable=self.v["add_pasted_links_to_file"]))
+        row("", ttk.Checkbutton(f, text=T("Square covers (keep the centre of the video picture)"),
+                                variable=self.v["square_covers"]))
 
         section("Trimming silence")
         th = ttk.Frame(f)
@@ -88,6 +93,15 @@ class OptionsWindow(tk.Toplevel):
                     textvariable=self.v["keep_after"]).pack(side="left")
         ttk.Label(keep, text=T("  s after the sound")).pack(side="left")
         row("Silence to keep:", keep)
+
+        section("Volume")
+        row("", ttk.Checkbutton(f, text=T('Even the volume in "Do everything" and for pasted links'),
+                                variable=self.v["even_volume"]))
+        loud = ttk.Frame(f)
+        ttk.Spinbox(loud, from_=-30, to=-6, increment=1, width=6,
+                    textvariable=self.v["target_loudness"]).pack(side="left")
+        ttk.Label(loud, text=T("  LUFS   (YouTube and Spotify: about -14; lower = quieter)")).pack(side="left")
+        row("Target volume:", loud)
 
         section("Lyrics")
         row("", ttk.Checkbutton(f, text=T("Replace lyrics that are already there"),
@@ -132,4 +146,5 @@ class OptionsWindow(tk.Toplevel):
                                                 "move them yourself if you want them together.",
                                                 new=folder, old=old_folder), parent=self)
         self.app.log(T("Options saved."), "detail")
+        self.app._apply_language()  # texts that depend on Options ("Do everything (… volume …)")
         self.destroy()

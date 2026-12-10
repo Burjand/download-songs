@@ -16,19 +16,32 @@ HELP_EN = """HOW TO USE
    Song links and playlist links can be mixed. Lines starting with # are
    ignored. "Choose…" uses another .txt file; "Default" goes back to links.txt.
 
+   No link? Write the song's name on a line that starts with a question mark:
+       ? Artist - Song
+   The app searches YouTube and downloads the best match, preferring the
+   artist's official audio and videos whose title says "audio" or "lyrics"
+   (no video scenes). Afterwards it replaces the line with the link it
+   found, so the same video is used next time. The log shows which video
+   it picked.
+
 2. Press "Do everything": it downloads every link, trims the silence at the
-   start and end of each song, and adds the lyrics.
+   start and end of each song, evens out the volume, and adds the lyrics.
    Or use one step at a time:
      Download list   only download (new songs only; already downloaded ones
                      are skipped)
      Trim silence    cut the silence of songs not trimmed yet
+     Even volume     make every song about equally loud
      Add lyrics      add lyrics to songs that don't have them yet
 
-3. Or paste a single link and press Download (or Enter). Tick "also trim and
-   add lyrics" to give that song the whole treatment.
+3. Or type into the box at the top: a link, or "? Artist - Song", then
+   Download (or Enter). Tick the box below it to give that song the whole
+   treatment.
 
 4. Your songs end up in the music folder (button "Open music folder").
    A playlist link creates a subfolder named after the playlist.
+
+5. "↻ Retry failed links" downloads again only the links that failed last
+   time. "Check library…" lists what still needs doing (see below).
 
 LANGUAGE
    The "Español" button next to "⚙ Options" switches the whole app to
@@ -41,6 +54,23 @@ PLAYLISTS
    A link to a song you opened INSIDE a playlist (watch?v=…&list=…) downloads
    only that song. Keeping a playlist link in links.txt keeps it in sync:
    songs added to it on YouTube are downloaded next time.
+   Each playlist folder also gets a playlist file ("<name>.m3u8") with the
+   songs in YouTube's order; music players such as Musicolet can import it.
+
+EVEN VOLUME
+   Uploads differ a lot in loudness. "Even volume" measures each song and
+   makes it about as loud as the target in Options (-14 LUFS, like YouTube
+   and Spotify). It changes the MP3's own volume setting, so there is no
+   quality loss and every player hears the change. A quiet song is only
+   raised as far as it can go without distorting. It can be undone:
+       python -m machinery volume --undo
+
+CHECK LIBRARY
+   Reads every song (changes nothing) and lists: songs that are both in the
+   main folder and in a playlist folder, songs without lyrics, not trimmed,
+   not evened, without a cover, or with a cover that isn't square. Two
+   buttons can fix things: send the main-folder copies to the Recycle Bin
+   (the playlist copy stays), and make the covers square.
 
 CANCEL
    Cancel stops at a safe point: immediately while downloading or waiting,
@@ -55,8 +85,9 @@ LOG
 
 OPTIONS (⚙)
    Music folder name, file names ("Artist - Song" or "Song"), pause between
-   downloads, silence threshold, how much silence to keep, replacing lyrics,
-   adding pasted links to links.txt, and the "Update yt-dlp" button.
+   downloads, adding pasted links to links.txt, square covers, silence
+   threshold, how much silence to keep, evening the volume and its target,
+   replacing lyrics, and the "Update yt-dlp" button.
 
 REQUIREMENTS
    Python packages:
@@ -81,6 +112,8 @@ COMMON PROBLEMS
      run  python -m machinery fix-names  (see "Fixing a wrong name" in README.md).
    • Songs without lyrics are listed in machinery\\data\\lyrics_not_found.txt.
    • A link keeps failing: it's usually private, deleted or region-locked.
+   • A "? search" picked the wrong video: replace that line in links.txt with
+     the right link, delete the wrong song, and download again.
 
 Everything else (program files, settings, download records, logs) lives in
 machinery\\. The full manual, including how to install everything from
@@ -94,21 +127,35 @@ HELP_ES = """CÓMO SE USA
    Las líneas que empiezan con # se ignoran. "Elegir…" usa otro archivo
    .txt; "Predeterminado" vuelve a links.txt.
 
+   ¿No tienes el enlace? Escribe el nombre de la canción en una línea que
+   empiece con signo de interrogación:
+       ? Artista - Canción
+   La app busca en YouTube y descarga el mejor resultado: prefiere el audio
+   oficial del artista y los videos cuyo título dice "audio" o "letra" (sin
+   escenas de video). Después cambia la línea por el enlace que encontró,
+   para usar el mismo video la próxima vez. El registro muestra qué video
+   eligió.
+
 2. Presiona "Hacer todo": descarga todos los enlaces, recorta el silencio al
-   inicio y al final de cada canción y agrega la letra.
+   inicio y al final de cada canción, iguala el volumen y agrega la letra.
    O usa un paso a la vez:
      Descargar lista     solo descarga (solo canciones nuevas; las que ya se
                          descargaron se omiten)
      Recortar silencio   recorta el silencio de las canciones que aún no se
                          han recortado
+     Igualar volumen     deja todas las canciones con un volumen parecido
      Agregar letras      agrega la letra a las canciones que aún no la tienen
 
-3. O pega un solo enlace y presiona Descargar (o Enter). Marca "también
-   recortar y agregar letras" para darle a esa canción el tratamiento completo.
+3. O escribe en el cuadro de arriba: un enlace, o "? Artista - Canción", y
+   presiona Descargar (o Enter). Marca la casilla de abajo para darle a esa
+   canción el tratamiento completo.
 
 4. Tus canciones quedan en la carpeta de música (botón "Abrir carpeta de
    música"). Un enlace de lista de reproducción crea una subcarpeta con el
    nombre de la lista.
+
+5. "↻ Reintentar enlaces fallidos" vuelve a descargar solo los enlaces que
+   fallaron la última vez. "Revisar biblioteca…" muestra lo que falta (abajo).
 
 IDIOMA
    El botón "English", junto a "⚙ Opciones", cambia toda la app a inglés, y
@@ -122,6 +169,25 @@ LISTAS DE REPRODUCCIÓN
    de una lista (watch?v=…&list=…) descarga solo esa canción. Si dejas el
    enlace de una lista en links.txt, su carpeta se mantiene al día: las
    canciones que se agreguen a la lista en YouTube se descargan la próxima vez.
+   Cada carpeta de lista también recibe un archivo de lista ("<nombre>.m3u8")
+   con las canciones en el orden de YouTube; reproductores como Musicolet
+   pueden importarlo.
+
+IGUALAR VOLUMEN
+   Los videos suben con volúmenes muy distintos. "Igualar volumen" mide cada
+   canción y la deja con un volumen parecido al objetivo de Opciones (-14
+   LUFS, como YouTube y Spotify). Cambia el ajuste de volumen del propio MP3:
+   no pierde calidad y cualquier reproductor oye el cambio. Una canción baja
+   solo se sube hasta donde no se distorsiona. Se puede deshacer:
+       python -m machinery volume --undo
+
+REVISAR BIBLIOTECA
+   Lee todas las canciones (no cambia nada) y muestra: canciones que están en
+   la carpeta principal y también en la carpeta de una lista, canciones sin
+   letra, sin recortar, sin volumen igualado, sin portada o con una portada
+   que no es cuadrada. Dos botones pueden arreglarlo: enviar a la Papelera de
+   reciclaje las copias de la carpeta principal (la copia de la lista se
+   queda) y hacer cuadradas las portadas.
 
 CANCELAR
    Cancelar se detiene en un punto seguro: de inmediato mientras descarga o
@@ -139,9 +205,9 @@ REGISTRO
 
 OPCIONES (⚙)
    Nombre de la carpeta de música, nombres de archivo ("Artista - Canción" o
-   "Canción"), pausa entre descargas, umbral de silencio, cuánto silencio
-   conservar, reemplazar letras, agregar a links.txt los enlaces pegados, y el
-   botón "Actualizar yt-dlp".
+   "Canción"), pausa entre descargas, agregar a links.txt los enlaces pegados,
+   portadas cuadradas, umbral de silencio, cuánto silencio conservar, igualar
+   el volumen y su objetivo, reemplazar letras, y el botón "Actualizar yt-dlp".
 
 REQUISITOS
    Paquetes de Python:
@@ -168,6 +234,9 @@ PROBLEMAS FRECUENTES
    • Las canciones sin letra aparecen en machinery\\data\\lyrics_not_found.txt.
    • Un enlace sigue fallando: casi siempre es privado, fue borrado o está
      bloqueado en tu país.
+   • Una "? búsqueda" eligió el video equivocado: cambia esa línea de
+     links.txt por el enlace correcto, borra la canción equivocada y vuelve a
+     descargar.
 
 Todo lo demás (archivos del programa, ajustes, historiales de descarga y
 registros) está en machinery\\. El manual completo, con la instalación desde

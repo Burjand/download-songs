@@ -13,20 +13,24 @@ from pathlib import Path
 import pytest
 
 from machinery import i18n, paths, requirements
-from machinery.core import rename
+from machinery.core import rename, search
 from machinery.gui import APP_NAME
 from machinery.i18n import ES, N, T, init_language, language, set_language
 
 # Functions whose text arguments are translated, and which arguments those are
 TRANSLATED_ARGS = {"T": slice(0, 1), "N": slice(1, 3), "tr": slice(1, 2), "_start": slice(0, 1),
-                   "section": slice(0, 1), "row": slice(0, 1)}
+                   "section": slice(0, 1), "row": slice(0, 1),
+                   "_section": slice(1, 3)}  # (items, one, many, ...) in the library report
 
 # Texts translated through a variable, so they can't be found by reading the calls
 TEXTS_IN_VARIABLES = (
     [why for _, _, why in requirements.PYTHON_PACKAGES]
     + [why for _, _, why in requirements.PROGRAMS]
     + [rename.FIX, rename.ALREADY_FIXED, rename.CONFLICT, rename.NOT_FOUND]
-    + [APP_NAME, "Ready", "Done", "Cancelled", "Language: English"]
+    + list(search.REASONS.values())
+    + [APP_NAME, "Ready", "Done", "Cancelled", "Language: English",
+       # task names chosen in an if/elif (gui/app.py, download_pasted)
+       "Download link", "Download link + trim + lyrics", "Download link + trim + volume + lyrics"]
 )
 
 

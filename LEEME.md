@@ -6,10 +6,13 @@ Descarga canciones y listas de reproducción completas de YouTube como archivos 
 
 Lo que hace por ti:
 
-- Guarda cada canción como un MP3 llamado **"Artista - Canción"**, con el artista, el título y la portada correctos guardados dentro, para que los teléfonos y los reproductores de música las muestren bien.
-- Descarga **listas de reproducción completas**, cada una en su propia carpeta.
+- Guarda cada canción como un MP3 llamado **"Artista - Canción"**, con el artista, el título y una portada cuadrada guardados dentro, para que los teléfonos y los reproductores de música las muestren bien.
+- Descarga **listas de reproducción completas**, cada una en su propia carpeta, conservando el orden de la lista.
+- ¿No tienes el enlace? Escribe **`? Artista - Canción`** y encuentra la canción en YouTube.
 - **Recorta el silencio** al inicio y al final de cada canción.
+- Deja todas las canciones con un **volumen parecido**, sin perder calidad.
 - Agrega la **letra** de cada canción (cuando se encuentra).
+- **Revisa tu biblioteca**: qué falta y qué canciones tienes dos veces.
 - Funciona en **español e inglés**.
 
 Funciona en Windows 10 y 11.
@@ -21,14 +24,17 @@ Funciona en Windows 10 y 11.
 3. [Cómo usar la app](#3-cómo-usar-la-app)
 4. [Opciones](#4-opciones)
 5. [Listas de reproducción](#5-listas-de-reproducción)
-6. [Cómo se nombran las canciones](#6-cómo-se-nombran-las-canciones)
-7. [Recortar el silencio](#7-recortar-el-silencio)
-8. [Letras](#8-letras)
-9. [Corregir un nombre equivocado](#9-corregir-un-nombre-equivocado)
-10. [Cuando algo sale mal](#10-cuando-algo-sale-mal)
-11. [Para usuarios avanzados: la línea de comandos](#11-para-usuarios-avanzados-la-línea-de-comandos)
-12. [Qué hay en la carpeta](#12-qué-hay-en-la-carpeta)
-13. [Acerca de](#13-acerca-de)
+6. [Buscar por nombre](#6-buscar-por-nombre)
+7. [Cómo se nombran las canciones](#7-cómo-se-nombran-las-canciones)
+8. [Recortar el silencio](#8-recortar-el-silencio)
+9. [Igualar el volumen](#9-igualar-el-volumen)
+10. [Letras](#10-letras)
+11. [Revisar la biblioteca](#11-revisar-la-biblioteca)
+12. [Corregir un nombre equivocado](#12-corregir-un-nombre-equivocado)
+13. [Cuando algo sale mal](#13-cuando-algo-sale-mal)
+14. [Para usuarios avanzados: la línea de comandos](#14-para-usuarios-avanzados-la-línea-de-comandos)
+15. [Qué hay en la carpeta](#15-qué-hay-en-la-carpeta)
+16. [Acerca de](#16-acerca-de)
 
 ---
 
@@ -112,11 +118,11 @@ Cada vez que se abre, la app revisa que todo esté instalado:
 
 ## 2. Inicio rápido
 
-1. Abre **`links.txt`** (junto a la app) con el Bloc de notas y pega enlaces de YouTube, **uno por línea**. Pueden ser canciones, listas de reproducción o ambas. Guárdalo.
+1. Abre **`links.txt`** (junto a la app) con el Bloc de notas y pega enlaces de YouTube, **uno por línea**. Pueden ser canciones, listas de reproducción o ambas. ¿No tienes el enlace? Escribe el nombre de la canción después de un signo de interrogación, así: `? Artista - Canción`. Guárdalo.
 2. Abre la app y presiona **▶ Hacer todo**.
 3. Presiona **Abrir carpeta de música** para ver tus canciones.
 
-Para una sola canción rápida: pega su enlace en la app y presiona **Descargar**.
+Para una sola canción rápida: pega su enlace (o escribe `? Artista - Canción`) en el cuadro de arriba de la app y presiona **Descargar**.
 
 ---
 
@@ -124,19 +130,22 @@ Para una sola canción rápida: pega su enlace en la app y presiona **Descargar*
 
 **Archivo de enlaces.** La app lee tus enlaces de `links.txt`, junto a la app. **Elegir…** te deja usar otro archivo `.txt`; **Predeterminado** vuelve a `links.txt`. La app recuerda tu elección.
 
-**Pega un enlace.** Pega un enlace y presiona **Descargar** (o Enter).
-- Con **"también recortar y agregar letras"** marcado, la canción recibe el tratamiento completo.
+**Enlace o búsqueda.** Pega un enlace, o escribe `?` y el nombre de una canción (ver [Buscar por nombre](#6-buscar-por-nombre)), y presiona **Descargar** (o Enter). Si escribes un nombre sin el `?`, la app pregunta si quieres buscarlo.
+- Con **"también recortar, igualar volumen y agregar letras"** marcado, la canción recibe el tratamiento completo.
 - Sin marcar, solo se descarga.
 
-**Los cuatro botones principales:**
+**Los botones principales:**
 
 - **Descargar lista**: descarga todos los enlaces del archivo de enlaces. Solo las canciones **nuevas**: todo lo ya descargado se omite, así que puedes usarlo tantas veces como quieras.
 - **Recortar silencio**: recorta el silencio de todas las canciones que aún no se han recortado.
+- **Igualar volumen**: deja todas las canciones con un volumen parecido (ver [Igualar el volumen](#9-igualar-el-volumen)).
 - **Agregar letras**: agrega la letra a todas las canciones que aún no la tienen.
-- **▶ Hacer todo**: los tres anteriores, uno tras otro.
+- **▶ Hacer todo**: los cuatro anteriores, uno tras otro.
 
 **Otros botones:**
 
+- **↻ Reintentar enlaces fallidos**: vuelve a descargar solo los enlaces que fallaron la última vez (el botón muestra cuántos). Está en gris cuando nada falló.
+- **Revisar biblioteca…**: un informe de lo que falta y de las canciones que tienes dos veces (ver [Revisar la biblioteca](#11-revisar-la-biblioteca)).
 - **Abrir carpeta de música**: abre la carpeta con tus canciones.
 - **⚙ Opciones**: ver [Opciones](#4-opciones).
 - **English / Español**: cambia el idioma de toda la app. El botón muestra el idioma **al que** vas a cambiar.
@@ -166,9 +175,12 @@ Presiona **⚙ Opciones**:
 - **Carpeta de música**: el nombre de la carpeta de tus canciones (está junto a la app). Si lo cambias, las canciones ya descargadas se quedan en la carpeta anterior; muévelas tú.
 - **Nombres de archivo**: "Artista - Canción" (el predeterminado) o solo "Canción".
 - **Pausa entre descargas**: una espera corta y al azar entre canciones (de 3 a 8 segundos de forma predeterminada), para que YouTube no te bloquee. Súbela si muchas descargas empiezan a fallar.
-- **Agregar los enlaces pegados al archivo de enlaces**: también guarda en `links.txt` cada enlace que pegues.
+- **Agregar los enlaces pegados al archivo de enlaces**: también guarda en `links.txt` cada enlace que pegues. En una búsqueda, guarda el enlace que encontró.
+- **Portadas cuadradas**: conserva el cuadrado central de la imagen de cada canción (activado de forma predeterminada). Desactívalo para conservar la imagen ancha completa del video.
 - **Silencio por debajo de**: qué tan bajo debe ser un sonido para contar como silencio. El predeterminado, -50, es muy bajo. Usa -60 para conservar entradas y finales muy suaves. Usa -40 para quitar también el siseo o ruido de los extremos.
 - **Silencio a conservar**: cuánto silencio dejar antes y después de la música (0.1 y 0.5 segundos de forma predeterminada), para no cortar nunca la primera nota ni el final que se desvanece.
+- **Igualar el volumen en "Hacer todo" y en los enlaces pegados**: activado de forma predeterminada. El botón **Igualar volumen** funciona de todos modos.
+- **Volumen objetivo**: qué tan fuerte deben sonar las canciones, en LUFS. El predeterminado, -14, es más o menos el que usan YouTube y Spotify. Un número más bajo (como -18) deja todas las canciones más suaves, pero permite que más canciones bajas lo alcancen sin distorsionarse.
 - **Reemplazar las letras que ya existen**: buscar la letra otra vez incluso para las canciones que ya la tienen.
 - **Actualizar yt-dlp**: instala la versión más nueva del programa de descarga (el resultado sale en el registro). Después cierra y vuelve a abrir la app.
 - **Restaurar valores predeterminados**: deja todas las opciones como estaban al principio.
@@ -193,15 +205,50 @@ Para obtener el enlace de una lista, abre la lista en sí (no una de sus cancion
 
 Es bueno saber:
 
-- Cada carpeta de lista está completa, aunque hayas descargado algunas de sus canciones por separado (esas canciones quedan dos veces, una en cada lugar).
+- Cada carpeta de lista está completa, aunque hayas descargado algunas de sus canciones por separado (esas canciones quedan dos veces, una en cada lugar). [Revisar la biblioteca](#11-revisar-la-biblioteca) encuentra esas copias y puede quitar las de la carpeta principal.
 - Si dejas el enlace de una lista en `links.txt`, su carpeta se mantiene al día: las canciones que se agreguen a la lista en YouTube se descargan la próxima vez.
+
+**Conservar el orden de la lista.** Los reproductores muestran las canciones de una carpeta por nombre, así que el orden que la lista tiene en YouTube se pierde. Por eso cada carpeta de lista también recibe un pequeño archivo de lista, **`<nombre de la lista>.m3u8`**, con sus canciones en el orden de YouTube. Se actualiza cada vez que descargas esa lista. Para usarlo en tu teléfono:
+
+1. Copia la carpeta de la lista al teléfono como siempre (el archivo `.m3u8` está dentro).
+2. En el teléfono, abre un administrador de archivos, busca el archivo `.m3u8` y tócalo (o usa **Abrir con…**) y elige **Musicolet**.
+3. Elige la opción de agregarlo a las listas de Musicolet ("Add to Musicolet's playlist") y crea una lista nueva.
+4. Revisa que el número de canciones encontradas coincida con la carpeta. Musicolet encuentra cada canción por su nombre de archivo, así que no les cambies el nombre en el teléfono.
+
+Cuando la lista cambie más adelante, borra la lista anterior en Musicolet antes de importar el archivo nuevo; si no, las canciones nuevas se agregan al final. Otros reproductores (Poweramp, VLC…) también pueden abrir archivos `.m3u8`.
 - Un video privado o borrado no detiene el resto de la lista. La lista aparece como fallida, y la siguiente vez solo se vuelve a intentar lo que falta.
 - Para descargar una lista otra vez desde cero, borra su carpeta en `music\` y su archivo en `machinery\data\playlist_archives\`.
 - Si en YouTube le cambian el nombre a una lista, las canciones nuevas van a una carpeta con el nombre nuevo.
 
 ---
 
-## 6. Cómo se nombran las canciones
+## 6. Buscar por nombre
+
+Cuando no tienes el enlace, escribe el nombre de la canción en una línea que empiece con **signo de interrogación**, en `links.txt` o en el cuadro de arriba de la app:
+
+```
+? Artista - Canción
+```
+
+La app busca en YouTube y revisa los primeros resultados. **Prefiere**, en este orden:
+
+1. el audio oficial de la canción en YouTube (del canal "Tema" del artista);
+2. los videos cuyo título dice **audio**, **HQ**, **lyrics** o **letra**: normalmente tienen solo la canción, sin escenas ni introducciones de video;
+3. otros videos, con los videoclips oficiales al final (suelen tener introducciones o escenas extra).
+
+Las versiones en vivo, covers, karaoke, remixes, "slowed", "8D" y similares se saltan, **a menos que tu búsqueda pida una** (por ejemplo `? Artista - Canción en vivo`). Los videos muy largos y las transmisiones en directo también se saltan.
+
+Después de descargar la canción, la app **cambia la línea** de `links.txt` por el enlace que encontró, y conserva tu búsqueda como nota después de `#`:
+
+```
+https://www.youtube.com/watch?v=...  # ? Artista - Canción
+```
+
+Así se usa siempre el mismo video, y puedes ver cuál eligió. El registro también muestra el título y el canal del video elegido. **Si eligió el equivocado:** cambia esa línea por el enlace correcto, borra la canción equivocada y vuelve a descargar.
+
+---
+
+## 7. Cómo se nombran las canciones
 
 La app nombra cada canción **"Artista - Canción.mp3"**. Decide el nombre en este orden:
 
@@ -209,7 +256,7 @@ La app nombra cada canción **"Artista - Canción.mp3"**. Decide el nombre en es
 2. **El título del video**, dividido en " - " (un guion con espacios, para que nombres como "Jay-Z" queden enteros). Primero se quitan las palabras sobre el *video*: (Official Music Video), [HD], (Lyrics), (Video Oficial), (Letra)… Las palabras sobre la *canción* se quedan, como (Remastered 2009), (En Vivo) o "ft. Alguien".
 3. **Sin guion en el título:** el título es la canción y el nombre del canal es el artista.
 
-El mismo artista y título se guardan dentro del MP3, que es lo que muestran los teléfonos y los reproductores. La portada es la miniatura del video.
+El mismo artista y título se guardan dentro del MP3, que es lo que muestran los teléfonos y los reproductores. La portada es la miniatura del video, recortada a su cuadrado central (la mayoría de las miniaturas musicales son una portada de álbum cuadrada con barras a los lados). La opción **Portadas cuadradas** lo desactiva.
 
 Los caracteres que Windows no permite en los nombres de archivo se cambian por otros parecidos. Por ejemplo, "AC/DC" se vuelve "AC⧸DC" en el nombre del archivo, mientras que el artista guardado dentro del MP3 sigue siendo "AC/DC".
 
@@ -218,11 +265,11 @@ Los caracteres que Windows no permite en los nombres de archivo se cambian por o
 - Si es el **mismo video**, se omite. No se crea un duplicado.
 - Si es un **video distinto**, al nuevo se le agrega su código de video: "Canción [a1B2c3D4e5F].mp3". Nada se omite sin avisarte.
 
-**Límites:** los títulos escritos "Canción - Artista" o "Canción | Artista" no se pueden distinguir automáticamente. La línea **"Guardado: ..."** del registro muestra cada nombre; corrige los equivocados como se explica en [Corregir un nombre equivocado](#9-corregir-un-nombre-equivocado).
+**Límites:** los títulos escritos "Canción - Artista" o "Canción | Artista" no se pueden distinguir automáticamente. La línea **"Guardado: ..."** del registro muestra cada nombre; corrige los equivocados como se explica en [Corregir un nombre equivocado](#12-corregir-un-nombre-equivocado).
 
 ---
 
-## 7. Recortar el silencio
+## 8. Recortar el silencio
 
 Para cada canción que aún no se ha recortado, la app:
 
@@ -235,11 +282,31 @@ Trabaja con varias canciones a la vez (hasta 4, según tu computadora), así que
 
 Solo quita **silencio**: las introducciones habladas, los aplausos o el final de un videoclip se quedan.
 
-Una advertencia que dice **"sin sonido por encima de ..."** suele significar una descarga dañada. Ver [Cuando algo sale mal](#10-cuando-algo-sale-mal).
+Una advertencia que dice **"sin sonido por encima de ..."** suele significar una descarga dañada. Ver [Cuando algo sale mal](#13-cuando-algo-sale-mal).
 
 ---
 
-## 8. Letras
+## 9. Igualar el volumen
+
+Los videos se suben con volúmenes muy distintos. YouTube los iguala solo mientras los ves, así que las canciones descargadas conservan las diferencias, y se notan cuando el reproductor las mezcla. **Igualar volumen** lo arregla. Para cada canción que aún no se ha igualado, la app:
+
+1. Mide qué tan fuerte **suena** la canción para las personas (en LUFS, la unidad que usan YouTube y Spotify) y su pico más alto.
+2. La lleva al **Volumen objetivo** de Opciones (-14 LUFS de forma predeterminada), en pasos pequeños de 1.5 dB, que es más o menos la diferencia más pequeña que se alcanza a oír.
+3. Nunca sube una canción tanto que se distorsione. Una canción baja solo se sube hasta donde es seguro, y el registro lo dice.
+4. Escribe el cambio en el ajuste de volumen del propio MP3, **sin volver a convertir la canción**. Así no pierde calidad, y cualquier reproductor (en cualquier teléfono o computadora) la reproduce con el volumen nuevo.
+5. Anota el cambio dentro de la canción, para saltarla la próxima vez.
+
+Trabaja con varias canciones a la vez, como el recorte. Si después cambias el objetivo, presiona **Igualar volumen** otra vez: las canciones se ajustan al nuevo objetivo.
+
+**Se puede deshacer**, exactamente. En PowerShell, en la carpeta de la app:
+
+```
+python -m machinery volume --undo
+```
+
+---
+
+## 10. Letras
 
 Las letras vienen de **LRCLIB** (lrclib.net), una base de datos de letras gratuita. No necesitas cuenta.
 
@@ -255,7 +322,7 @@ La letra se guarda dentro del MP3 como texto simple, donde la buscan Musicolet, 
 
 Las canciones sin letra aparecen en `machinery\data\lyrics_not_found.txt`. Qué puedes hacer:
 
-- **El nombre está mal:** corrígelo (ver [Corregir un nombre equivocado](#9-corregir-un-nombre-equivocado)) y vuelve a presionar **Agregar letras**.
+- **El nombre está mal:** corrígelo (ver [Corregir un nombre equivocado](#12-corregir-un-nombre-equivocado)) y vuelve a presionar **Agregar letras**.
 - **Es un cover de un intérprete que LRCLIB no conoce:** dile a la app que la busque como la canción original. Abre `machinery\corrections.py` con el Bloc de notas y agrega una línea a `LYRICS_LOOKUP_AS`, siguiendo el ejemplo que está escrito ahí.
 - **Las parodias, las canciones muy poco conocidas o los títulos guardados en otro alfabeto** pueden simplemente no estar en LRCLIB. La mayoría de los reproductores (Musicolet también) permiten agregar la letra a mano.
 
@@ -263,7 +330,26 @@ Una línea roja que dice **"ERROR al contactar LRCLIB"** significa un problema d
 
 ---
 
-## 9. Corregir un nombre equivocado
+## 11. Revisar la biblioteca
+
+**Revisar biblioteca…** lee todas las canciones de tu carpeta de música y muestra un informe. Leer no cambia nada. Muestra:
+
+- **Canciones que también están en la carpeta de una lista**: el mismo video en la carpeta principal y dentro de la carpeta de una lista (pasa cuando descargaste una canción sola y después dentro de una lista).
+- canciones cuya portada no es cuadrada;
+- canciones sin recortar, sin volumen igualado o sin letra: presiona **Recortar silencio**, **Igualar volumen** o **Agregar letras**;
+- canciones sin portada (el video no tenía imagen, o la canción no vino de esta app);
+- canciones que no se pueden leer (probablemente dañadas: descárgalas de nuevo).
+
+Dos botones del informe pueden arreglar cosas por ti:
+
+- **Enviar … a la Papelera de reciclaje**: quita las copias de la **carpeta principal** de las canciones que están en la carpeta de una lista. La copia de la lista se queda, así que la lista sigue completa. La app pregunta primero, y puedes recuperarlas desde la Papelera de reciclaje. No se vuelven a descargar.
+- **Hacer … cuadrada(s)**: hace cuadradas esas portadas. El sonido no se toca.
+
+El informe también se escribe en el registro.
+
+---
+
+## 12. Corregir un nombre equivocado
 
 1. Abre `machinery\corrections.py` con el Bloc de notas. Cerca del inicio, entre `NAME_FIXES = {` y `}`, agrega una entrada por canción, así:
 
@@ -294,7 +380,7 @@ Después de corregir nombres, presiona **Agregar letras**: las canciones cuya le
 
 ---
 
-## 10. Cuando algo sale mal
+## 13. Cuando algo sale mal
 
 **La app dice que falta un complemento de Python.**
 Ejecuta el comando del [Paso 3](#paso-3-instala-los-complementos-de-python):
@@ -323,11 +409,17 @@ Primero presiona **⚙ Opciones → Actualizar yt-dlp**. Si sigue pasando, esper
 **Una línea naranja del registro menciona "settings.json".**
 El archivo de ajustes se editó a mano (o está dañado) y uno de sus valores no es válido. La app usa en su lugar el valor predeterminado, así que nada se rompe. Para corregirlo del todo, abre **⚙ Opciones**, revisa los valores y presiona **Guardar**.
 
-**Un enlace sigue fallando.**
-Normalmente el video es privado, fue borrado, tiene restricción de edad o está bloqueado en tu país.
+**Algunos enlaces fallaron.**
+Presiona **↻ Reintentar enlaces fallidos** (o **Descargar lista** otra vez). Si uno sigue fallando, normalmente el video es privado, fue borrado, tiene restricción de edad o está bloqueado en tu país.
+
+**Una búsqueda (`? Artista - Canción`) eligió el video equivocado.**
+En `links.txt`, cambia esa línea por el enlace correcto. Borra la canción equivocada y vuelve a descargar.
+
+**Una canción suena demasiado baja o demasiado fuerte.**
+Presiona **Igualar volumen**. Si quieres todas las canciones más suaves o más fuertes, cambia **Volumen objetivo** en Opciones y presiónalo otra vez. Para regresar todas las canciones a su volumen original: `python -m machinery volume --undo`.
 
 **Una canción tiene un nombre equivocado.**
-Ver [Corregir un nombre equivocado](#9-corregir-un-nombre-equivocado).
+Ver [Corregir un nombre equivocado](#12-corregir-un-nombre-equivocado).
 
 **El recorte dejó siseo o ruido en los extremos.**
 En Opciones, pon "Silencio por debajo de" en -40. Luego, en PowerShell en la carpeta de la app, vuelve a recortar esa canción:
@@ -341,20 +433,24 @@ Abre PowerShell en la carpeta de la app y ejecuta `python "songs download.pyw"`:
 
 ---
 
-## 11. Para usuarios avanzados: la línea de comandos
+## 14. Para usuarios avanzados: la línea de comandos
 
 Todo lo que hacen los botones también se puede ejecutar desde PowerShell, por ejemplo para automatizarlo. Los comandos usan las mismas opciones e idioma que la app. Abre PowerShell **en la carpeta de la app** (la que tiene `songs download.pyw`):
 
 ```
 python -m machinery download        igual que "Descargar lista"
 python -m machinery trim            igual que "Recortar silencio"
+python -m machinery volume          igual que "Igualar volumen"
 python -m machinery lyrics          igual que "Agregar letras"
+python -m machinery check           igual que "Revisar biblioteca" (solo el informe)
 python -m machinery fix-names       ver "Corregir un nombre equivocado"
 ```
 
 Opciones extra:
 
 ```
+python -m machinery download --retry-failed
+    solo los enlaces que fallaron la última vez
 python -m machinery trim --dry-run
     solo muestra lo que haría; no cambia nada
 python -m machinery trim --threshold -40 --keep-before 0.1 --keep-after 1.0
@@ -369,13 +465,19 @@ python -m machinery lyrics --dry-run
     solo busca e informa
 python -m machinery lyrics --input "music\Artista - Canción.mp3" --redo
     reemplaza la letra de UNA canción (si no encuentra nada, se conserva la anterior)
+python -m machinery volume --target -16 --dry-run
+    muestra qué haría igualar a otro objetivo; no cambia nada
+python -m machinery volume --undo
+    regresa todas las canciones a su volumen original
+python -m machinery check --square-covers --remove-copies
+    el informe y después los dos arreglos (sin preguntar)
 ```
 
 Agrega `--help` a cualquier comando para ver todas sus opciones.
 
 ---
 
-## 12. Qué hay en la carpeta
+## 15. Qué hay en la carpeta
 
 ```
 songs download.pyw   la app: haz doble clic en ella
@@ -383,7 +485,7 @@ LEEME.md             este manual
 README.md            este manual en inglés
 LICENSE              la licencia (ver "Acerca de")
 links.txt            tus enlaces, uno por línea (se crea la primera vez)
-music\               tus canciones; cada lista tiene su propia carpeta
+music\               tus canciones; cada lista tiene su propia carpeta (con un archivo .m3u8)
 machinery\           todo lo que la app necesita para funcionar
 ```
 
@@ -392,18 +494,18 @@ Nunca necesitas abrir `machinery`, pero no la borres. Dentro hay:
 - **`data\`** guarda tus ajustes y registros. Se crea sola y es personal:
   - `settings.json`: tus opciones y tu idioma;
   - `downloaded.txt` y `playlist_archives\`: qué canciones ya se descargaron. **Consérvalos:** gracias a ellos la app omite lo que ya está hecho;
-  - `failed.txt`: enlaces que fallaron en el último "Descargar lista";
+  - `failed.txt`: enlaces que fallaron en el último "Descargar lista" (lo que usa **↻ Reintentar enlaces fallidos**);
   - `lyrics_not_found.txt`: canciones sin letra tras la última búsqueda;
   - `logs\`: un registro por tarea, se borran a los 7 días;
   - `temp\`: archivos de trabajo durante la descarga (normalmente vacía).
-- **`corrections.py`** guarda tus correcciones hechas a mano (secciones 8 y 9).
-- **El resto** es el programa en sí (`core\` descarga, recorta y busca letras; `gui\` es la ventana; `cli\` es la línea de comandos; `i18n\` guarda los textos en los dos idiomas; `tests\` comprueba que todo funcione).
+- **`corrections.py`** guarda tus correcciones hechas a mano (secciones 10 y 12).
+- **El resto** es el programa en sí (`core\` descarga, busca, recorta, iguala el volumen, busca letras y revisa la biblioteca; `gui\` es la ventana; `cli\` es la línea de comandos; `i18n\` guarda los textos en los dos idiomas; `tests\` comprueba que todo funcione).
 
 ### Para desarrolladores
 
 Cada carpeta y archivo dentro de `machinery` empieza con una explicación breve de lo que hace; `machinery\__init__.py` es el resumen general.
 
-Las pruebas automáticas revisan toda la app (reglas de nombres, ajustes, traducciones, recorte, descargas desde un servidor de prueba local, la línea de comandos y la ventana) sin tocar tus canciones ni necesitar internet. Ejecútalas desde la carpeta de la app:
+Las pruebas automáticas revisan toda la app (reglas de nombres, elección en las búsquedas, ajustes, traducciones, recorte, cambios de volumen, portadas, la revisión de la biblioteca, descargas desde un servidor de prueba local, la línea de comandos y la ventana) sin tocar tus canciones ni necesitar internet. Ejecútalas desde la carpeta de la app:
 
 ```
 python -m pip install pytest
@@ -414,7 +516,7 @@ La ejecución completa tarda menos de un minuto. `python -m pytest machinery -m 
 
 ---
 
-## 13. Acerca de
+## 16. Acerca de
 
 **Úsala con responsabilidad.** Los Términos de Servicio de YouTube solo permiten descargar con las funciones del propio YouTube. Descargar tus propios videos o música con licencia libre está bien; para todo lo demás, tú eres responsable de cómo usas este programa.
 

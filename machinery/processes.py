@@ -19,9 +19,11 @@ NO_WINDOW = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
 
 
 def run_quiet(cmd: list[str], **kwargs) -> subprocess.CompletedProcess:
-    """Run cmd and wait; capture its output; raise CalledProcessError if it fails."""
-    return subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, check=True,
-                          creationflags=NO_WINDOW, **kwargs)
+    """Run cmd and wait; capture its output; raise CalledProcessError if it fails.
+    input=<bytes> sends data to the program (through a pipe, never our own input)."""
+    if "input" not in kwargs:
+        kwargs["stdin"] = subprocess.DEVNULL
+    return subprocess.run(cmd, capture_output=True, check=True, creationflags=NO_WINDOW, **kwargs)
 
 
 def start_quiet(cmd: list[str], **kwargs) -> subprocess.Popen:

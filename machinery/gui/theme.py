@@ -41,9 +41,10 @@ class Palette:
         self.dark = dark
         self.bg, self.fg = ("#1c1c1c", "#e6e6e6") if dark else ("#ffffff", "#1c1c1c")
         self.ok, self.warn = ("#6ccb5f", "#ffb900") if dark else ("#0f7b0f", "#b35c00")
+        self.dim = "#9a9a9a" if dark else "#707070"   # hints and secondary text
         self.log_colors = {  # one per log level (see core/progress.py)
             "info": self.fg,
-            "detail": "#9a9a9a" if dark else "#707070",
+            "detail": self.dim,
             "success": self.ok,
             "warning": self.warn,
             "error": "#ff6b6b" if dark else "#c42b1c",
