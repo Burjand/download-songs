@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 from ..i18n import T
-from ..processes import NO_WINDOW
+from ..processes import start_quiet
 from .progress import Reporter
 
 PIP_UPDATE = ["-m", "pip", "install", "-U", "yt-dlp[default]"]
@@ -17,8 +17,8 @@ def update_ytdlp(rep: Reporter = Reporter()) -> bool:
     Uses the same Python that runs the app, so the right copy is updated."""
     rep.log(T("Running: {command}", command='python -m pip install -U "yt-dlp[default]"'))
     rep.task(T("Updating yt-dlp"), None)
-    proc = subprocess.Popen([sys.executable, *PIP_UPDATE], stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT, text=True, creationflags=NO_WINDOW)
+    proc = start_quiet([sys.executable, *PIP_UPDATE], stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT, text=True)
     for line in proc.stdout:
         if line.strip():
             rep.log(line.rstrip(), "detail")

@@ -22,7 +22,7 @@ from yt_dlp.postprocessor import PostProcessor
 from yt_dlp.utils import DownloadError
 
 from ..i18n import N, T
-from ..paths import ARCHIVE_FILE, FAILED_FILE, PLAYLIST_ARCHIVE_DIR, TEMP_DIR
+from .. import paths
 from ..settings import music_dir
 from .links import is_single_song, playlist_key
 from .naming import song_and_artist
@@ -174,7 +174,7 @@ def _progress_hook(state: _RunState):
 def _ydl_options(state: _RunState, archive: Path, template: str) -> dict:
     return {
         "format": "bestaudio/best",
-        "paths": {"home": str(state.music), "temp": str(TEMP_DIR)},  # work files stay in data\temp
+        "paths": {"home": str(state.music), "temp": str(paths.TEMP_DIR)},  # work files stay in data\temp
         "outtmpl": template,
         "final_ext": "mp3",
         "noplaylist": True,                 # watch?v=...&list=... = one song
@@ -213,12 +213,12 @@ def download(links: list[str], settings: dict, rep: Reporter = Reporter(),
     summary = summary or Summary()
     music = music_dir(settings)
     music.mkdir(parents=True, exist_ok=True)
-    TEMP_DIR.mkdir(parents=True, exist_ok=True)  # also creates data\ for the records
+    paths.TEMP_DIR.mkdir(parents=True, exist_ok=True)  # also creates data\ for the records
     state = _RunState(settings, rep, cancel, summary, music, len(links))
     rep.log(N(len(links), "yt-dlp {version} · {n} link · saving to {folder}\\",
               "yt-dlp {version} · {n} links · saving to {folder}\\",
               version=yt_dlp.version.__version__, folder=music.name))
-    with _new_ydl(state, ARCHIVE_FILE, SONG_TEMPLATE) as song_ydl:
+    with _new_ydl(state, paths.ARCHIVE_FILE, SONG_TEMPLATE) as song_ydl:
         for i, url in enumerate(links, start=1):
             cancel.check()
             state.link_index = i
@@ -228,7 +228,7 @@ def download(links: list[str], settings: dict, rep: Reporter = Reporter(),
                 rep.log(T("Failed: {url}", url=url), "error")
     rep.task(T("Downloading · done"), 1.0)
     if write_failed_file:
-        FAILED_FILE.write_text("".join(u + "\n" for u in summary.failed_links), encoding="utf-8")
+        paths.FAILED_FILE.write_text("".join(u + "\n" for u in summary.failed_links), encoding="utf-8")
     return summary
 
 
@@ -245,8 +245,8 @@ def _download_link(url: str, i: int, state: _RunState, song_ydl) -> bool:
             song_ydl.download([url])
             ok = True
         else:
-            PLAYLIST_ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
-            archive = PLAYLIST_ARCHIVE_DIR / f"{playlist_key(url)}.txt"
+            paths.PLAYLIST_ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
+            archive = paths.PLAYLIST_ARCHIVE_DIR / f"{playlist_key(url)}.txt"
             with _new_ydl(state, archive, PLAYLIST_TEMPLATE, ignore_errors=True) as pl_ydl:
                 ok = pl_ydl.download([url]) == 0
     except Cancelled:

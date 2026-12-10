@@ -4,7 +4,7 @@ startup.py - what happens when "songs download.pyw" is opened.
 Order matters:
   1. pythonw has no console: give stray prints somewhere harmless to go
   2. sharp text on high-DPI screens (before any window exists)
-  3. load the settings and pick the language
+  3. load the settings (wrong values are reported in the log) and pick the language
   4. check the Python packages BEFORE importing the engine, so a missing
      one shows a clear message with the install command instead of a crash
   5. open the main window
@@ -22,15 +22,16 @@ from . import APP_NAME
 def main() -> None:
     _give_streams_a_home()
     _sharp_text_on_high_dpi()
-    settings = load_settings()
-    init_language(settings["language"])
+    init_language(load_settings()["language"])  # the language is itself a setting...
+    problems: list[str] = []
+    settings = load_settings(problems)          # ...so read again to report problems in it
     if not _required_packages_installed():
         sys.exit(1)
 
     import tkinter as tk
     from .app import App  # imports the engine: only now that it is safe
     root = tk.Tk()
-    App(root, settings)
+    App(root, settings, problems)
     root.mainloop()
 
 

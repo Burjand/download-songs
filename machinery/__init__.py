@@ -13,6 +13,7 @@ Package layout (each folder has its own docstring with the details):
     core/            the engine: download, trim silence, add lyrics
     gui/             the window
     cli/             the command line:  python -m machinery --help
+    tests/           the automated tests:  python -m pytest machinery
     assets/          the icon
     data/            created at run time: settings, download records, logs
                      (personal; never committed)

@@ -231,6 +231,8 @@ Para cada canción que aún no se ha recortado, la app:
 3. Recorta **sin volver a convertir la canción**, así que no se pierde calidad. El nombre, la portada y la letra se conservan.
 4. Marca la canción como recortada, así que la próxima vez se omite al instante. Las canciones casi sin silencio (menos de un cuarto de segundo) se dejan como están, y también se marcan.
 
+Trabaja con varias canciones a la vez (hasta 4, según tu computadora), así que la primera vez con una carpeta grande es mucho más rápida.
+
 Solo quita **silencio**: las introducciones habladas, los aplausos o el final de un videoclip se quedan.
 
 Una advertencia que dice **"sin sonido por encima de ..."** suele significar una descarga dañada. Ver [Cuando algo sale mal](#10-cuando-algo-sale-mal).
@@ -318,6 +320,9 @@ No las ignores: significan que YouTube cambió algo y las canciones pueden desca
 **Muchas descargas fallan a la vez** ("Sign in to confirm you're not a bot", "HTTP Error 403", "Requested format is not available").
 Primero presiona **⚙ Opciones → Actualizar yt-dlp**. Si sigue pasando, espera un rato y alarga la pausa entre descargas. Volver a ejecutar una tarea siempre es seguro.
 
+**Una línea naranja del registro menciona "settings.json".**
+El archivo de ajustes se editó a mano (o está dañado) y uno de sus valores no es válido. La app usa en su lugar el valor predeterminado, así que nada se rompe. Para corregirlo del todo, abre **⚙ Opciones**, revisa los valores y presiona **Guardar**.
+
 **Un enlace sigue fallando.**
 Normalmente el video es privado, fue borrado, tiene restricción de edad o está bloqueado en tu país.
 
@@ -392,9 +397,20 @@ Nunca necesitas abrir `machinery`, pero no la borres. Dentro hay:
   - `logs\`: un registro por tarea, se borran a los 7 días;
   - `temp\`: archivos de trabajo durante la descarga (normalmente vacía).
 - **`corrections.py`** guarda tus correcciones hechas a mano (secciones 8 y 9).
-- **El resto** es el programa en sí (`core\` descarga, recorta y busca letras; `gui\` es la ventana; `cli\` es la línea de comandos; `i18n\` guarda los textos en los dos idiomas).
+- **El resto** es el programa en sí (`core\` descarga, recorta y busca letras; `gui\` es la ventana; `cli\` es la línea de comandos; `i18n\` guarda los textos en los dos idiomas; `tests\` comprueba que todo funcione).
 
-*Para desarrolladores: cada carpeta y archivo dentro de `machinery` empieza con una explicación breve de lo que hace. `machinery\__init__.py` es el resumen general.*
+### Para desarrolladores
+
+Cada carpeta y archivo dentro de `machinery` empieza con una explicación breve de lo que hace; `machinery\__init__.py` es el resumen general.
+
+Las pruebas automáticas revisan toda la app (reglas de nombres, ajustes, traducciones, recorte, descargas desde un servidor de prueba local, la línea de comandos y la ventana) sin tocar tus canciones ni necesitar internet. Ejecútalas desde la carpeta de la app:
+
+```
+python -m pip install pytest
+python -m pytest machinery
+```
+
+La ejecución completa tarda menos de un minuto. `python -m pytest machinery -m "not slow and not gui"` ejecuta solo las rápidas. Más detalles en `machinery\tests\__init__.py`.
 
 ---
 

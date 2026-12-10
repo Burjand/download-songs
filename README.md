@@ -231,6 +231,8 @@ For every song not trimmed yet, the app:
 3. Cuts **without converting the song again**, so there is no loss of quality. The name, cover and lyrics stay.
 4. Marks the song as trimmed, so it is skipped instantly next time. Songs with almost no silence (under a quarter of a second) are left as they are, and marked too.
 
+It works on several songs at the same time (up to 4, depending on your computer), so the first run on a big music folder is much faster.
+
 It only removes **silence**. Spoken intros, applause or the end of a music video stay.
 
 A warning saying **"no sound above ..."** usually means a broken download. See [When something goes wrong](#10-when-something-goes-wrong).
@@ -318,6 +320,9 @@ Don't ignore these: they mean YouTube changed something and songs may download i
 **Many downloads fail at once** ("Sign in to confirm you're not a bot", "HTTP Error 403", "Requested format is not available").
 First press **⚙ Options → Update yt-dlp**. If it keeps happening, wait a while and make the pause between downloads longer. Running a task again is always safe.
 
+**An orange line in the log mentions "settings.json".**
+The settings file was edited by hand (or is damaged) and one value is not valid. The app uses the default value for it instead, so nothing breaks. To fix it for good, open **⚙ Options**, check the values and press **Save**.
+
 **One link keeps failing.**
 Usually the video is private, deleted, age-restricted or blocked in your country.
 
@@ -392,9 +397,20 @@ You never need to open `machinery`, but don't delete it. Inside it:
   - `logs\`: one log per task, deleted after 7 days;
   - `temp\`: work files while downloading (normally empty).
 - **`corrections.py`** holds your hand-made fixes (sections 8 and 9).
-- **The rest** is the program itself (`core\` downloads, trims and finds lyrics; `gui\` is the window; `cli\` is the command line; `i18n\` holds the texts in both languages).
+- **The rest** is the program itself (`core\` downloads, trims and finds lyrics; `gui\` is the window; `cli\` is the command line; `i18n\` holds the texts in both languages; `tests\` checks that everything works).
 
-*For developers: each folder and file inside `machinery` starts with a short explanation of what it does. `machinery\__init__.py` is the overview.*
+### For developers
+
+Each folder and file inside `machinery` starts with a short explanation of what it does; `machinery\__init__.py` is the overview.
+
+The automated tests check the whole app (naming rules, settings, translations, trimming, downloads from a local test server, the command line and the window) without touching your songs or needing the internet. Run them from the app's folder:
+
+```
+python -m pip install pytest
+python -m pytest machinery
+```
+
+The full run takes under a minute. `python -m pytest machinery -m "not slow and not gui"` runs only the quick ones. See `machinery\tests\__init__.py` for more.
 
 ---
 

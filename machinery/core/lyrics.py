@@ -18,7 +18,7 @@ from mutagen.mp3 import MP3
 
 from ..corrections import LYRICS_LOOKUP_AS
 from ..i18n import N, T
-from ..paths import NOT_FOUND_FILE
+from .. import paths
 from ..settings import music_dir
 from .lrclib import NETWORK_ERRORS, api_get
 from .progress import NO_CANCEL, CancelToken, Reporter, Summary
@@ -128,8 +128,8 @@ def add_lyrics(files: list[Path] | None, settings: dict, rep: Reporter = Reporte
         if missed:
             not_found.append(missed)
     if write_not_found_file and not dry_run:
-        NOT_FOUND_FILE.parent.mkdir(parents=True, exist_ok=True)
-        NOT_FOUND_FILE.write_text("".join(n + "\n" for n in not_found), encoding="utf-8")
+        paths.NOT_FOUND_FILE.parent.mkdir(parents=True, exist_ok=True)
+        paths.NOT_FOUND_FILE.write_text("".join(n + "\n" for n in not_found), encoding="utf-8")
     c = summary.counts
     rep.log(T("Lyrics done: {added} added, {instrumental} instrumental, "
               "{already} already had lyrics, {not_found} not found, {errors} errors",

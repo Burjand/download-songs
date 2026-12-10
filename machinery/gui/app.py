@@ -23,7 +23,7 @@ import yt_dlp.version
 from .. import core
 from ..i18n import N, T, language, set_language
 from ..logfiles import LOG_KEEP_DAYS, cleanup_old_logs
-from ..paths import ICON_FILE
+from .. import paths
 from ..requirements import program_problems
 from ..settings import links_path, music_dir, save_settings
 from . import APP_NAME
@@ -37,9 +37,10 @@ LOG_MAX_LINES = 4000  # the log widget keeps the last lines only; the full log i
 
 
 class App:
-    def __init__(self, root: tk.Tk, settings: dict):
+    def __init__(self, root: tk.Tk, settings: dict, settings_problems: list[str] = ()):
         self.root = root
         self.settings = settings
+        self.settings_problems = list(settings_problems)  # wrong values found in settings.json
         self.palette = Palette(windows_dark_mode())
         self.runner = TaskRunner(root, self)
         self.close_when_done = False
@@ -52,7 +53,7 @@ class App:
 
         root.title(T(APP_NAME))
         try:
-            self.icon = tk.PhotoImage(file=str(ICON_FILE))
+            self.icon = tk.PhotoImage(file=str(paths.ICON_FILE))
             root.iconphoto(True, self.icon)
         except tk.TclError:
             pass
@@ -233,6 +234,8 @@ class App:
                        command="python -m pip install sv-ttk"), "warning")
         for problem in program_problems():
             self.log(T("PROBLEM: ") + problem, "error")
+        for problem in self.settings_problems:
+            self.log(problem, "warning")
 
     # ============================================================== links file
     def _refresh_links_label(self):

@@ -11,14 +11,12 @@ from tkinter import messagebox, ttk
 import yt_dlp.version
 
 from ..i18n import T
-from ..settings import DEFAULT_SETTINGS, save_settings
+from ..settings import DEFAULT_SETTINGS, SettingsError, save_settings, validate
 from . import APP_NAME
 from .theme import ACCENT_BUTTON
 
 
 class OptionsWindow(tk.Toplevel):
-    FORBIDDEN = set('\\/:*?"<>|')  # characters Windows doesn't allow in folder names
-
     def __init__(self, app):
         super().__init__(app.root)
         self.app = app
@@ -117,33 +115,16 @@ class OptionsWindow(tk.Toplevel):
         self.app.update_ytdlp()
 
     def _save(self):
+        """Check every value with the rules in settings.py; save only if all are fine."""
+        typed = {key: var.get() for key, var in self.v.items()}  # numbers arrive as text
         try:
-            folder = self.v["music_folder"].get().strip()
-            if not folder or set(folder) & self.FORBIDDEN or folder.lower() == "machinery" \
-                    or folder.strip(". ") != folder:
-                raise ValueError(T('Music folder: a simple folder name, without \\ / : * ? " < > | '
-                                   'and not "machinery".'))
-            pmin, pmax = float(self.v["pause_min"].get()), float(self.v["pause_max"].get())
-            if not 0 <= pmin <= pmax <= 60:
-                raise ValueError(T("Pause: 0 to 60 seconds, and the first number can't be bigger."))
-            thr = float(self.v["silence_threshold_db"].get())
-            if not -90 <= thr <= -10:
-                raise ValueError(T("Silence threshold: between -90 and -10 dBFS."))
-            kb, ka = float(self.v["keep_before"].get()), float(self.v["keep_after"].get())
-            if not (0 <= kb <= 5 and 0 <= ka <= 10):
-                raise ValueError(T("Silence to keep: 0-5 s before, 0-10 s after."))
-        except ValueError as e:
-            msg = str(e) if "could not convert" not in str(e) else T("Please enter numbers only.")
-            messagebox.showerror(T("Options"), msg, parent=self)
+            new = validate(dict(self.app.settings, **typed))
+        except SettingsError as e:
+            messagebox.showerror(T("Options"), str(e), parent=self)
             return
         old_folder = self.app.settings["music_folder"]
-        self.app.settings.update({
-            "music_folder": folder, "name_format": self.v["name_format"].get(),
-            "pause_min": pmin, "pause_max": pmax,
-            "add_pasted_links_to_file": self.v["add_pasted_links_to_file"].get(),
-            "silence_threshold_db": thr, "keep_before": kb, "keep_after": ka,
-            "replace_existing_lyrics": self.v["replace_existing_lyrics"].get(),
-        })
+        folder = new["music_folder"]
+        self.app.settings.update(new)
         save_settings(self.app.settings)
         if folder != old_folder:
             messagebox.showinfo(T("Options"), T('New songs will go to "{new}". Songs already in '

@@ -28,8 +28,11 @@ COMMANDS = (download, trim, lyrics, fix_names)
 
 
 def main(argv: list[str] | None = None) -> int:
-    settings = load_settings()
-    init_language(settings["language"])
+    init_language(load_settings()["language"])  # the language is itself a setting...
+    problems: list[str] = []
+    settings = load_settings(problems)          # ...so read again to report problems in it
+    for problem in problems:
+        print(problem, file=sys.stderr)
     parser = argparse.ArgumentParser(
         prog="python -m machinery",
         description=T("Download songs from YouTube as MP3s, trim the silence and add lyrics."))

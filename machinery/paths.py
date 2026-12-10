@@ -14,6 +14,10 @@ paths.py - where every file and folder lives. The only place that knows.
 
 Code that writes into data\ creates the folder first (it doesn't exist in a
 fresh copy of the app).
+
+Other modules read these as  paths.NAME  when they need them, never with
+"from .paths import NAME": that way the tests can point every location at a
+temporary folder (see tests/conftest.py) and never touch real songs or data.
 """
 
 from pathlib import Path

@@ -105,6 +105,14 @@ ES = {
     "Silence threshold: between -90 and -10 dBFS.": "Umbral de silencio: entre -90 y -10 dBFS.",
     "Silence to keep: 0-5 s before, 0-10 s after.": "Silencio a conservar: 0-5 s antes, 0-10 s después.",
     "Please enter numbers only.": "Escribe solo números.",
+    # settings.json (values checked by the rules in settings.py)
+    '"{key}" must be a file path.': '"{key}" debe ser la ruta de un archivo.',
+    '"{key}" must be true or false.': '"{key}" debe ser true o false.',
+    '"{key}" must be one of: {choices}.': '"{key}" debe ser uno de: {choices}.',
+    "settings.json can't be read (damaged?); the default settings are used.":
+        "No se puede leer settings.json (¿está dañado?); se usan los ajustes predeterminados.",
+    "settings.json: {problem} The default value is used instead.":
+        "settings.json: {problem} Se usa el valor predeterminado.",
     'New songs will go to "{new}". Songs already in "{old}" stay there (they won\'t be downloaded '
     "again); move them yourself if you want them together.":
         'Las canciones nuevas irán a "{new}". Las que ya están en "{old}" se quedan ahí (no se '

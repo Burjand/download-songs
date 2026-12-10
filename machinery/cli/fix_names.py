@@ -9,7 +9,7 @@ the list can keep growing over time. The work itself is in core/rename.py.
 
 from ..corrections import NAME_FIXES
 from ..i18n import N, T
-from ..paths import ROOT
+from .. import paths
 from ..settings import music_dir
 
 
@@ -46,9 +46,9 @@ def run(args, settings: dict) -> int:
     for fix in to_apply:
         try:
             apply_fix(fix)
-            print(f"  OK  {fix.folder.relative_to(ROOT)}\\{fix.new}")
+            print(f"  OK  {fix.folder.relative_to(paths.ROOT)}\\{fix.new}")
         except (OSError, MutagenError) as e:
             errors += 1
-            print(f"  ERROR  {fix.folder.relative_to(ROOT)}\\{fix.old}: {e}")
+            print(f"  ERROR  {fix.folder.relative_to(paths.ROOT)}\\{fix.old}: {e}")
     print("\n" + T("Done: {fixed} fixed, {errors} errors.", fixed=len(to_apply) - errors, errors=errors))
     return 1 if errors else 0

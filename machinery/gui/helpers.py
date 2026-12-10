@@ -3,8 +3,9 @@ helpers.py - small utilities for the window.
 """
 
 import os
-import subprocess
 from pathlib import Path
+
+from ..processes import start_quiet
 
 
 def shorten(text: str, limit: int = 70) -> str:
@@ -17,16 +18,16 @@ def open_folder(path: Path) -> None:
     if os.name == "nt":
         os.startfile(path)
     else:
-        subprocess.Popen(["xdg-open", str(path)])
+        start_quiet(["xdg-open", str(path)])
 
 
 def open_document(path: Path) -> None:
     """Open a file with its usual program. Windows may have no program set for
     .md files: then Notepad opens it (Markdown is readable as plain text)."""
     if os.name != "nt":
-        subprocess.Popen(["xdg-open", str(path)])
+        start_quiet(["xdg-open", str(path)])
         return
     try:
         os.startfile(path)
     except OSError:
-        subprocess.Popen(["notepad.exe", str(path)])
+        start_quiet(["notepad.exe", str(path)])

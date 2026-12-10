@@ -7,7 +7,7 @@ from pathlib import Path
 from tkinter import ttk
 
 from ..i18n import T, language
-from ..paths import LEEME_FILE, README_FILE, ROOT
+from .. import paths
 from ..requirements import PIP_COMMAND
 from . import APP_NAME
 from .help_texts import help_text
@@ -17,7 +17,10 @@ from .theme import MONO_FONT, Palette
 
 def manual_file() -> Path:
     """LEEME.md in Spanish, README.md in English (whichever exists if one is missing)."""
-    preferred, other = (LEEME_FILE, README_FILE) if language() == "es" else (README_FILE, LEEME_FILE)
+    if language() == "es":
+        preferred, other = paths.LEEME_FILE, paths.README_FILE
+    else:
+        preferred, other = paths.README_FILE, paths.LEEME_FILE
     return preferred if preferred.exists() or not other.exists() else other
 
 
@@ -64,7 +67,7 @@ class HelpWindow(tk.Toplevel):
         if manual.exists():
             open_document(manual)
         else:
-            open_folder(ROOT)
+            open_folder(paths.ROOT)
 
     def _copy(self):
         self.clipboard_clear()

@@ -11,10 +11,11 @@ Files already trimmed are marked inside the MP3 and skipped instantly
 (--redo trims them again). Defaults come from the app's Options.
 """
 
+import sys
 from pathlib import Path
 
 from ..i18n import T
-from ..settings import music_dir
+from ..settings import SettingsError, music_dir, validate
 
 
 def add_parser(subparsers, settings: dict) -> None:
@@ -36,8 +37,12 @@ def add_parser(subparsers, settings: dict) -> None:
 
 def run(args, settings: dict) -> int:
     from .. import core
-    settings = dict(settings, silence_threshold_db=args.threshold,
-                    keep_before=args.keep_before, keep_after=args.keep_after)
+    try:  # the same rules as the Options window
+        settings = validate(dict(settings, silence_threshold_db=args.threshold,
+                                 keep_before=args.keep_before, keep_after=args.keep_after))
+    except SettingsError as e:
+        print(e, file=sys.stderr)
+        return 2
     one_file = args.input.is_file()
     summary = core.trim([args.input] if one_file else None, settings, core.ConsoleReporter(),
                         base=args.input.parent if one_file else args.input, output=args.output,

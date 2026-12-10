@@ -11,7 +11,7 @@ import shutil
 import subprocess
 
 from .i18n import T
-from .processes import NO_WINDOW
+from .processes import run_quiet
 
 # (import name, pip name, what for). The "what for" texts are translated when shown.
 PYTHON_PACKAGES = [
@@ -61,8 +61,7 @@ def program_problems() -> list[str]:
 
 def deno_version() -> tuple[int, ...] | None:
     try:
-        out = subprocess.run(["deno", "--version"], capture_output=True, text=True,
-                             timeout=15, creationflags=NO_WINDOW).stdout
+        out = run_quiet(["deno", "--version"], text=True, timeout=15).stdout
         match = re.search(r"deno (\d+)\.(\d+)\.(\d+)", out)
         return tuple(int(x) for x in match.groups()) if match else None
     except (OSError, subprocess.SubprocessError):
